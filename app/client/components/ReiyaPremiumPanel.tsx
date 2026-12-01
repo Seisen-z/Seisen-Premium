@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { REIYA_PLANS, isReiyaPlan } from '@/lib/reiya-purchase';
 
 type Purchase = {
   id: string;
@@ -80,7 +81,7 @@ export default function ReiyaPremiumPanel({ email }: { email: string | null }) {
             {purchases.map(purchase => (
               <li key={purchase.id} className="grid gap-2 py-3 text-sm sm:grid-cols-[1fr_1fr_auto] sm:items-start sm:gap-4">
                 <div>
-                  <p className="font-semibold text-white">{purchase.plan === 'yearly' ? 'Yearly' : 'Monthly'}</p>
+                  <p className="font-semibold text-white">{isReiyaPlan(purchase.plan) ? REIYA_PLANS[purchase.plan].label : purchase.plan}</p>
                   <p className="text-white/65">Purchased {dateFormat.format(new Date(purchase.purchasedAt))}</p>
                 </div>
                 {purchase.status === 'Active' || purchase.status === 'Expired' ? (

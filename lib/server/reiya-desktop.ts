@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { randomBytes } from 'node:crypto';
-import { REIYA_PLANS, REIYA_PURCHASE_ID } from '@/lib/reiya-purchase';
+import { REIYA_PLANS, REIYA_PURCHASE_ID, reiyaTier } from '@/lib/reiya-purchase';
 import { database, digest, limit, reiyaBillingMode, reiyaCheckoutEnabled, reiyaStorageConfigured, ReiyaPurchaseError, unseal } from './reiya-purchase';
 
 interface License {
@@ -11,9 +11,15 @@ interface License {
   expires_at: string;
   revoked: boolean;
   billing_inactive: boolean;
-  seisen_reiya_orders?: { refunded_at: string | null };
+  seisen_reiya_orders?: { refunded_at: string | null; plan?: string };
 }
 interface Session { license_id: string; device_hash: string; seisen_reiya_licenses: License }
+
+/** Plan details the desktop app uses to set the account limit and cloud backup. */
+function planFields(orderPlan: string | undefined) {
+  const plan = reiyaTier(orderPlan);
+  return { plan, account_limit: REIYA_PLANS[plan].accounts, cloud: REIYA_PLANS[plan].cloud };
+}
 
 function keyHash(value: unknown): string {
   const key = typeof value === 'string' ? value.trim().toUpperCase() : '';
@@ -42,7 +48,7 @@ async function status(key: unknown) {
   const hash = keyHash(key);
   const [license] = await database<License[]>(
     'seisen_reiya_licenses?key_hash=eq.' + hash
-    + '&select=id,profile_id,display_name,expires_at,revoked,billing_inactive,seisen_reiya_orders!inner(refunded_at)',
+    + '&select=id,profile_id,display_name,expires_at,revoked,billing_inactive,seisen_reiya_orders!inner(refunded_at,plan)',
   );
   if (!license) return { premium: false, state: 'free', refunded: false, erase_local_data: false };
   const refunded = Boolean(license.seisen_reiya_orders?.refunded_at);
@@ -51,6 +57,7 @@ async function status(key: unknown) {
     state: refunded ? 'refunded' : license.revoked ? 'disabled' : license.billing_inactive ? 'inactive' : active(license) ? 'active' : 'expired',
     profile_id: license.profile_id, display_name: license.display_name, expires_at: license.expires_at,
     server_now: new Date().toISOString(), refunded, erase_local_data: false,
+    ...planFields(license.seisen_reiya_orders?.plan),
   };
 }
 
@@ -61,7 +68,7 @@ async function activate(body: Record<string, unknown>) {
   }
   const token = randomBytes(32).toString('hex');
   const result = await database<{
-    error?: string; cloud_key_ciphertext?: string; profile_id?: string; display_name?: string; expires_at?: string;
+    error?: string; cloud_key_ciphertext?: string; profile_id?: string; display_name?: string; expires_at?: string; plan?: string;
   }>('rpc/seisen_reiya_activate', 'POST', {
     p_hash: key, p_device: digest('device', body.device_id), p_token: digest('session', token),
     p_name: typeof body.display_name === 'string' ? body.display_name.trim().slice(0, 48) : '',
@@ -71,6 +78,7 @@ async function activate(body: Record<string, unknown>) {
   return {
     token, cloud_key: unseal(result.cloud_key_ciphertext, 'cloud'), profile_id: result.profile_id,
     display_name: result.display_name, expires_at: result.expires_at, premium: true,
+    ...planFields(result.plan),
   };
 }
 
@@ -81,7 +89,7 @@ async function authorize(authorization: string | null): Promise<{ session: Sessi
   const time = encodeURIComponent(new Date().toISOString());
   const [session] = await database<Session[]>(
     'seisen_reiya_sessions?token_hash=eq.' + hash + '&expires_at=gt.' + time
-    + '&select=license_id,device_hash,seisen_reiya_licenses!inner(id,profile_id,display_name,expires_at,revoked,billing_inactive)',
+    + '&select=license_id,device_hash,seisen_reiya_licenses!inner(id,profile_id,display_name,expires_at,revoked,billing_inactive,seisen_reiya_orders!inner(plan))',
   );
   if (!session || !active(session.seisen_reiya_licenses)) throw new ReiyaPurchaseError(401, 'Reiya Premium session has expired.');
   return { session, hash };
@@ -128,7 +136,9 @@ export function allowedPremiumMethod(action: string, method: string): boolean {
 export async function desktopPremium(action: string, request: Request, value: unknown, ip: string): Promise<object> {
   if (action === 'config') {
     return {
-      plans: Object.entries(REIYA_PLANS).map(([id, plan]) => ({ id, price: plan.amount, currency: 'EUR' })),
+      plans: Object.entries(REIYA_PLANS).map(([id, plan]) => ({
+        id, price: plan.amount, currency: 'EUR', period: plan.period, accounts: plan.accounts, cloud: plan.cloud,
+      })),
       local_test: reiyaBillingMode() === 'sandbox', checkout_enabled: reiyaCheckoutEnabled(),
     };
   }
@@ -145,10 +155,16 @@ export async function desktopPremium(action: string, request: Request, value: un
   const { session, hash } = await authorize(request.headers.get('authorization'));
   await limit('premium:' + session.license_id, 180, 3600);
   if (action === 'status') {
-    const { profile_id, display_name, expires_at } = session.seisen_reiya_licenses;
-    return { premium: true, profile_id, display_name, expires_at, server_now: new Date().toISOString() };
+    const { profile_id, display_name, expires_at, seisen_reiya_orders } = session.seisen_reiya_licenses;
+    return { premium: true, profile_id, display_name, expires_at, server_now: new Date().toISOString(), ...planFields(seisen_reiya_orders?.plan) };
   }
   if (action === 'backup') {
+    // New cloud backups are part of Business; listing and restoring stay available on every plan.
+    if (request.method === 'POST') {
+      if (reiyaTier(session.seisen_reiya_licenses.seisen_reiya_orders?.plan) !== 'business') {
+        throw new ReiyaPurchaseError(403, 'Cloud backup is included with the Business plan. Upgrade to Business to back up your accounts online.');
+      }
+    }
     return backups(session, hash, request.method, new URL(request.url).searchParams.get('id'), body);
   }
   if (action === 'deactivate') {

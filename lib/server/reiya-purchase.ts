@@ -2,7 +2,9 @@ import 'server-only';
 
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { EmailService } from './email';
-import { REIYA_PLANS, REIYA_PURCHASE_ID, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan } from '@/lib/reiya-purchase';
+import {
+  REIYA_PLANS, REIYA_PURCHASE_ID, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan,
+} from '@/lib/reiya-purchase';
 
 export const REIYA_SITE_ORIGIN = 'https://seisen.store';
 export const CLAIM_TTL_SECONDS = 48 * 60 * 60;
@@ -12,7 +14,11 @@ export class ReiyaPurchaseError extends Error {
   constructor(public readonly status: number, message: string) { super(message); }
 }
 
-const PAYPAL_KEYS = ['REIYA_PAYPAL_MONTHLY_PLAN_ID', 'REIYA_PAYPAL_YEARLY_PLAN_ID', 'REIYA_PAYPAL_WEBHOOK_ID'] as const;
+/**
+ * Pro and Business PayPal plans are created by the site itself (with the PayPal client ID/secret)
+ * under this product, so nothing has to be set up by hand in PayPal.
+ */
+const PAYPAL_PRODUCT_ID = 'REIYA-ACCOUNT-MANAGER';
 
 function storageSettings() {
   const { REIYA_SUPABASE_URL, REIYA_SUPABASE_ADMIN_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
@@ -45,15 +51,16 @@ export function reiyaStorageConfigured(): boolean {
     && /^[0-9a-f]{64}$/i.test(process.env.REIYA_PREMIUM_WRAPPING_KEY ?? '');
 }
 
+/** PayPal is set up well enough to take payments and process webhooks and renewals. */
 export function reiyaBillingMode(): 'sandbox' | 'live' | null {
-  if (!reiyaStorageConfigured() || !PAYPAL_KEYS.every(key => process.env[key])) return null;
-  if (process.env.REIYA_PAYPAL_MONTHLY_PLAN_ID === process.env.REIYA_PAYPAL_YEARLY_PLAN_ID) return null;
+  if (!reiyaStorageConfigured() || !process.env.REIYA_PAYPAL_WEBHOOK_ID) return null;
   return payPalSettings()?.mode ?? null;
 }
 
 export function reiyaCheckoutEnabled(): boolean {
   const mode = reiyaBillingMode();
-  return mode !== null && process.env.REIYA_PREMIUM_CHECKOUT_ENABLED !== 'false'
+  return mode !== null
+    && process.env.REIYA_PREMIUM_CHECKOUT_ENABLED !== 'false'
     && (mode === 'sandbox' || (process.env.NODE_ENV === 'production'
       && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production')));
 }
@@ -124,6 +131,13 @@ export async function limit(key: string, count: number, seconds: number): Promis
 let payPalToken: { value: string; expires: number } | undefined;
 
 async function paypal<T>(path: string, data?: object, requestId?: string): Promise<T> {
+  const result = await paypalOrMissing<T>(path, data, requestId);
+  if (result === null) throw new ReiyaPurchaseError(502, 'PayPal could not process this request.');
+  return result;
+}
+
+/** Like `paypal`, but returns null when PayPal answers 404 (the resource does not exist). */
+async function paypalOrMissing<T>(path: string, data?: object, requestId?: string): Promise<T | null> {
   const settings = payPalSettings();
   if (!settings) throw new ReiyaPurchaseError(503, 'Reiya Premium PayPal settings are unavailable.');
   const base = settings.mode === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
@@ -150,12 +164,16 @@ async function paypal<T>(path: string, data?: object, requestId?: string): Promi
     },
     body: data ? JSON.stringify(data) : undefined,
   });
+  if (response.status === 404) return null;
   if (!response.ok) throw new ReiyaPurchaseError(502, 'PayPal could not process this request.');
   return response.json() as Promise<T>;
 }
 
 type Money = { value?: string; currency_code?: string };
 interface PayPalPlan {
+  id?: string;
+  product_id?: string;
+  name?: string;
   status?: string;
   billing_cycles?: {
     tenure_type?: string;
@@ -176,14 +194,77 @@ interface PayPalSubscription {
   billing_info?: { last_payment?: { time?: string; amount?: Money }; next_billing_time?: string };
 }
 
-function planId(plan: ReiyaPlan): string {
-  const id = env(plan === 'yearly' ? 'REIYA_PAYPAL_YEARLY_PLAN_ID' : 'REIYA_PAYPAL_MONTHLY_PLAN_ID');
-  if (!/^P-[A-Z0-9]{1,48}$/.test(id)) throw new ReiyaPurchaseError(503, 'This Reiya plan is temporarily unavailable.');
-  return id;
-}
+const PAYPAL_PLAN_ID = /^P-[A-Z0-9]{1,48}$/;
 
 function matchesAmount(money: Money | undefined, plan: ReiyaPlan): boolean {
   return money?.currency_code === 'EUR' && Number(money.value) === Number(REIYA_PLANS[plan].amount);
+}
+
+function payPalPlanName(plan: ReiyaPlan): string {
+  return 'Reiya ' + REIYA_PLANS[plan].label;
+}
+
+/** True when a PayPal plan is ours and bills exactly the price and period shown on the site. */
+function isOurPlan(billing: PayPalPlan | null, plan: ReiyaPlan): boolean {
+  if (!billing || billing.product_id !== PAYPAL_PRODUCT_ID || billing.name !== payPalPlanName(plan)) return false;
+  const regular = billing.billing_cycles?.filter(cycle => cycle.tenure_type === 'REGULAR') ?? [];
+  const cycle = regular[0];
+  return billing.status === 'ACTIVE' && regular.length === 1 && !billing.billing_cycles?.some(c => c.tenure_type === 'TRIAL')
+    && cycle?.total_cycles === 0 && cycle.frequency?.interval_count === 1 && cycle.frequency.interval_unit === REIYA_PLANS[plan].interval
+    && matchesAmount(cycle.pricing_scheme?.fixed_price, plan)
+    && Number(billing.payment_preferences?.setup_fee?.value ?? 0) === 0
+    && (Number(billing.taxes?.percentage ?? 0) === 0 || billing.taxes?.inclusive === true);
+}
+
+const planIdCache = new Map<ReiyaPlan, string>();
+
+/** The PayPal plan for Pro or Business: found under our product, or created the first time it is needed. */
+async function payPalPlanId(plan: ReiyaPlan): Promise<string> {
+  const cached = planIdCache.get(plan);
+  if (cached) return cached;
+  const product = await paypalOrMissing<{ id?: string }>('/v1/catalogs/products/' + PAYPAL_PRODUCT_ID);
+  if (!product) {
+    await paypal('/v1/catalogs/products', {
+      id: PAYPAL_PRODUCT_ID, name: 'Reiya Account Manager', type: 'SERVICE', category: 'SOFTWARE',
+      description: 'Reiya Account Manager subscriptions', home_url: REIYA_SITE_ORIGIN + '/reiya',
+    }, 'reiya-product-v1');
+  }
+  const listed = await paypal<{ plans?: PayPalPlan[] }>(
+    '/v1/billing/plans?product_id=' + PAYPAL_PRODUCT_ID + '&page_size=20&total_required=false');
+  for (const candidate of listed.plans ?? []) {
+    if (candidate.name !== payPalPlanName(plan) || candidate.status !== 'ACTIVE' || !candidate.id || !PAYPAL_PLAN_ID.test(candidate.id)) continue;
+    const details = await paypalOrMissing<PayPalPlan>('/v1/billing/plans/' + candidate.id);
+    if (isOurPlan(details, plan)) {
+      planIdCache.set(plan, candidate.id);
+      return candidate.id;
+    }
+  }
+  const { amount, interval } = REIYA_PLANS[plan];
+  // The request ID makes PayPal return the same plan if two checkouts try to create it at once.
+  const created = await paypal<PayPalPlan>('/v1/billing/plans', {
+    product_id: PAYPAL_PRODUCT_ID, name: payPalPlanName(plan), status: 'ACTIVE',
+    description: REIYA_PLANS[plan].accounts + ' accounts' + (REIYA_PLANS[plan].cloud ? ' with encrypted cloud backup' : ''),
+    billing_cycles: [{
+      frequency: { interval_unit: interval, interval_count: 1 }, tenure_type: 'REGULAR', sequence: 1, total_cycles: 0,
+      pricing_scheme: { fixed_price: { value: amount, currency_code: 'EUR' } },
+    }],
+    payment_preferences: {
+      auto_bill_outstanding: true, setup_fee: { value: '0', currency_code: 'EUR' },
+      setup_fee_failure_action: 'CANCEL', payment_failure_threshold: 1,
+    },
+  }, 'reiya-plan-' + plan + '-' + amount + '-' + interval.toLowerCase() + '-v1');
+  if (!created.id || !PAYPAL_PLAN_ID.test(created.id)) throw new ReiyaPurchaseError(503, 'This Reiya plan is temporarily unavailable.');
+  const details = await paypalOrMissing<PayPalPlan>('/v1/billing/plans/' + created.id);
+  if (!isOurPlan(details, plan)) throw new ReiyaPurchaseError(503, 'This Reiya plan is temporarily unavailable.');
+  planIdCache.set(plan, created.id);
+  return created.id;
+}
+
+/** Whether a subscription's PayPal plan is the right one for the order's plan. */
+async function subscriptionPlanMatches(planId: string | undefined, plan: ReiyaPlan): Promise<boolean> {
+  if (!planId || !PAYPAL_PLAN_ID.test(planId)) return false;
+  if (planIdCache.get(plan) === planId) return true;
+  return isOurPlan(await paypalOrMissing<PayPalPlan>('/v1/billing/plans/' + planId), plan);
 }
 
 function approvedPayPalUrl(raw: string | undefined): string {
@@ -205,18 +286,8 @@ export async function createReiyaPurchase(value: unknown, ip: string, origin: st
     throw new ReiyaPurchaseError(400, 'Select a plan and accept the current subscription terms.');
   }
   const plan = value.plan;
-  const id = planId(plan);
   await limit('checkout:' + ip, 8, 3600);
-  const billing = await paypal<PayPalPlan>('/v1/billing/plans/' + id);
-  const regular = billing.billing_cycles?.filter(cycle => cycle.tenure_type === 'REGULAR') ?? [];
-  const cycle = regular[0];
-  if (billing.status !== 'ACTIVE' || regular.length !== 1 || billing.billing_cycles?.some(c => c.tenure_type === 'TRIAL') ||
-      cycle?.total_cycles !== 0 || cycle.frequency?.interval_count !== 1 || cycle.frequency.interval_unit !== REIYA_PLANS[plan].interval ||
-      !matchesAmount(cycle.pricing_scheme?.fixed_price, plan) ||
-      Number(billing.payment_preferences?.setup_fee?.value ?? 0) !== 0 ||
-      (Number(billing.taxes?.percentage ?? 0) !== 0 && billing.taxes?.inclusive !== true)) {
-    throw new ReiyaPurchaseError(503, 'The PayPal plan must match the displayed price and billing period.');
-  }
+  const id = await payPalPlanId(plan);
 
   const purchaseId = randomUUID();
   const claim = randomBytes(32).toString('hex');
@@ -254,9 +325,10 @@ interface Order {
   email_delivery_status: string | null;
 }
 
-function expiresAt(subscription: PayPalSubscription, plan: ReiyaPlan): string {
+async function expiresAt(subscription: PayPalSubscription, plan: ReiyaPlan): Promise<string> {
   const payment = subscription.billing_info?.last_payment;
-  if ((subscription.status !== 'ACTIVE' && subscription.status !== 'CANCELLED') || subscription.plan_id !== planId(plan) || !matchesAmount(payment?.amount, plan)) {
+  if ((subscription.status !== 'ACTIVE' && subscription.status !== 'CANCELLED') || !matchesAmount(payment?.amount, plan)
+      || !(await subscriptionPlanMatches(subscription.plan_id, plan))) {
     throw new ReiyaPurchaseError(409, 'PayPal has not confirmed your payment yet.');
   }
   const paid = Date.parse(payment?.time ?? '');
@@ -265,7 +337,7 @@ function expiresAt(subscription: PayPalSubscription, plan: ReiyaPlan): string {
   const end = new Date(paid);
   const day = end.getUTCDate();
   end.setUTCDate(1);
-  end.setUTCMonth(end.getUTCMonth() + (plan === 'yearly' ? 12 : 1));
+  end.setUTCMonth(end.getUTCMonth() + 1);
   const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
   end.setUTCDate(Math.min(day, lastDay));
   const next = Date.parse(subscription.billing_info?.next_billing_time ?? '');
@@ -289,7 +361,7 @@ export function canEmailReiyaKey(): boolean {
 
 export async function sendReiyaKey(email: string, orderId: string, plan: string, key: string): Promise<boolean> {
   const text = [
-    'Purchase: ' + orderId, 'Plan: ' + plan, 'Premium key: ' + key, '',
+    'Purchase: ' + orderId, 'Plan: ' + (isReiyaPlan(plan) ? REIYA_PLANS[plan].label : plan), 'Premium key: ' + key, '',
     'Keep this key private. In Reiya, open Premium, paste your key, and select Activate.',
     'Manage or cancel recurring payments in PayPal. Find your purchases at https://seisen.store/client/dashboard.',
   ].join('\n');
@@ -344,7 +416,7 @@ async function fulfillPaidOrder(order: Order) {
   if (subscription.id !== subscriptionId || subscription.custom_id !== order.id) {
     throw new ReiyaPurchaseError(403, 'This receipt does not match the PayPal subscription.');
   }
-  const expires = expiresAt(subscription, order.plan);
+  const expires = await expiresAt(subscription, order.plan);
   const payer = payerInfo(subscription);
   await database(path, 'PATCH', payer);
   const proposedKey = 'REIYA-P-' + randomBytes(32).toString('hex').toUpperCase();
