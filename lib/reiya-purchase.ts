@@ -18,3 +18,7 @@ export function isReiyaPlan(value: unknown): value is ReiyaPlan {
 export function reiyaTier(plan: unknown): ReiyaPlan {
   return plan === 'pro' ? 'pro' : 'business';
 }
+
+/** Robux and crypto purchases are one-time: a fixed term, no renewal. */
+export const REIYA_PREPAID_TERM_DAYS = 30;
+export type ReiyaPayMethod = 'paypal' | 'robux' | 'crypto';

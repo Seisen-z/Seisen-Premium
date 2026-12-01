@@ -195,7 +195,7 @@ export default function CombinedInventory({ accounts, nameOf, avatarOf, media }:
             <div>
               <div className="mb-4 flex flex-wrap items-center gap-3">
                 <label className="relative block w-full max-w-xs"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ts-fg/35" /><input aria-label="Find which accounts own an item" value={q} onChange={e => { setQ(e.target.value); setLimit(60); }} placeholder="Who owns…" className="w-full rounded-lg border border-ts-fg/10 bg-ts-surface py-2 pl-9 pr-3 text-sm text-ts-fg outline-none focus:border-ts-accent" /></label>
-                <button aria-pressed={dupOnly} onClick={() => { setDupOnly(v => !v); setLimit(60); }} className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${dupOnly ? 'bg-ts-accent font-medium text-ts-accent-fg' : 'bg-ts-fg/[0.04] text-ts-fg/55 hover:text-ts-fg'}`}>On 2+ accounts</button>
+                <button aria-pressed={dupOnly} onClick={() => { setDupOnly(v => !v); setLimit(60); }} className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${dupOnly ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'bg-ts-fg/[0.04] text-ts-fg/55 hover:text-ts-fg'}`}>On 2+ accounts</button>
                 <span className="text-xs text-ts-fg/45">{filteredRows.length} items</span>
                 <div className="ml-auto flex gap-2">
                   <button onClick={() => void copy()} disabled={!filteredRows.length} className={`${button} flex items-center gap-2`}><Copy size={14} />{copied ? 'Copied' : 'Copy'}</button>

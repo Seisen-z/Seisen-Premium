@@ -415,7 +415,7 @@ function RefundPolicy() {
           </Callout>
           <p className="mt-4 mb-3">This includes but is not limited to:</p>
           <ul className="list-disc list-inside space-y-2 ml-4">
-            <li>Premium subscriptions (daily, weekly, monthly, or lifetime)</li>
+            <li>Premium subscriptions (daily, weekly, monthly, quarterly, semi-annual, or annual)</li>
             <li>Access keys or license purchases</li>
             <li>Any other digital products or services</li>
           </ul>

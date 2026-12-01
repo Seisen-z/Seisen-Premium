@@ -33,7 +33,7 @@ const SPRING_BG: Transition = {
   mass: 0.8,
 };
 
-const ACCENT = '#c9a97a';
+const ACCENT = '#5eead4';
 
 export function FeatureTour({ steps, loop = false, className = '' }: FeatureTourProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -87,7 +87,7 @@ export function FeatureTour({ steps, loop = false, className = '' }: FeatureTour
       {/* Subtle top gradient sheen */}
       <div
         className="absolute inset-0 pointer-events-none rounded-[28px]"
-        style={{ background: 'linear-gradient(135deg, rgba(201,169,122,0.04) 0%, transparent 60%)' }}
+        style={{ background: 'linear-gradient(135deg, rgba(94,234,212,0.04) 0%, transparent 60%)' }}
       />
 
       {/* Step counter */}
@@ -116,7 +116,7 @@ export function FeatureTour({ steps, loop = false, className = '' }: FeatureTour
               layoutId="tour-icon-bg"
               transition={SPRING_BG}
               className="absolute w-20 h-20 rounded-2xl"
-              style={{ backgroundColor: 'rgba(201,169,122,0.1)', border: '1px solid rgba(201,169,122,0.15)' }}
+              style={{ backgroundColor: 'rgba(94,234,212,0.1)', border: '1px solid rgba(94,234,212,0.15)' }}
             />
             <motion.div
               layoutId="tour-icon"
@@ -199,9 +199,9 @@ export function FeatureTour({ steps, loop = false, className = '' }: FeatureTour
           disabled={isLast && !loop}
           className="px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 disabled:opacity-25"
           style={{
-            backgroundColor: isLast && !loop ? 'rgba(201,169,122,0.08)' : 'rgba(201,169,122,0.1)',
-            color: isLast && !loop ? 'rgba(201,169,122,0.4)' : ACCENT,
-            border: `1px solid ${isLast && !loop ? 'rgba(201,169,122,0.1)' : 'rgba(201,169,122,0.2)'}`,
+            backgroundColor: isLast && !loop ? 'rgba(94,234,212,0.08)' : 'rgba(94,234,212,0.1)',
+            color: isLast && !loop ? 'rgba(94,234,212,0.4)' : ACCENT,
+            border: `1px solid ${isLast && !loop ? 'rgba(94,234,212,0.1)' : 'rgba(94,234,212,0.2)'}`,
           }}
           aria-label="Next"
         >

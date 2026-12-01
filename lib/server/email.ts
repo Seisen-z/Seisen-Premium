@@ -111,6 +111,9 @@ export class EmailService {
     const tierNames: Record<string, string> = {
       weekly: 'Weekly (7 Days)',
       monthly: 'Monthly (30 Days)',
+      quarterly: '3 Months (90 Days)',
+      semiannual: '6 Months (180 Days)',
+      annual: '12 Months (365 Days)',
       lifetime: 'Lifetime (Unlimited)'
     };
 

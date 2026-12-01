@@ -69,7 +69,7 @@ export default function SharedView({ data, avatar, token, initialTheme }: { data
           <section className="mt-8" aria-label="Inventory">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-ts-fg">Inventory</h2>
-              {games.length > 1 && <div className="flex gap-1" role="group" aria-label="Game">{games.map(id => <button key={id} aria-pressed={shown === id} onClick={() => setGame(id)} className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${shown === id ? 'bg-ts-accent font-medium text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`}>{gameName[id]}</button>)}</div>}
+              {games.length > 1 && <div className="flex gap-1" role="group" aria-label="Game">{games.map(id => <button key={id} aria-pressed={shown === id} onClick={() => setGame(id)} className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${shown === id ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`}>{gameName[id]}</button>)}</div>}
             </div>
             {shown === 'ps'
               ? <InventoryView stacks={current?.inventory ?? undefined} catalog={current?.catalog ?? {}} loading={!current} />

@@ -17,11 +17,13 @@ async function fetchLastUpdated(): Promise<string | null> {
   }
 }
 
-export default async function ScriptsPage() {
+export default async function ScriptsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string }> }) {
+  const params = await searchParams;
   const [scripts, lastUpdated] = await Promise.all([
     fetchScripts(),
     fetchLastUpdated(),
   ]);
 
-  return <ScriptsClient initialScripts={scripts} lastUpdated={lastUpdated} />;
+  const initialFilter = params.filter === 'free' || params.filter === 'premium' ? params.filter : 'all';
+  return <ScriptsClient initialScripts={scripts} lastUpdated={lastUpdated} initialQuery={(params.q ?? '').slice(0, 80)} initialFilter={initialFilter} />;
 }

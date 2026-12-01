@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/server/db';
 import UpdatesGrid, { type Update } from './UpdatesGrid';
+import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 async function fetchUpdates(): Promise<Update[]> {
   try {
@@ -20,27 +21,16 @@ export default async function UpdatesPage() {
   const updates = await fetchUpdates();
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#080808' }}>
-      {/* Header */}
-      <div
-        className="px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 pt-24 pb-8"
-        style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
-      >
-        <p className="section-label mb-3" style={{ color: '#c9a97a', opacity: 1 }}>Changelog</p>
-        <h1
-          className="font-bold text-white mb-3"
-          style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)', letterSpacing: '-0.03em', lineHeight: 1.1 }}
-        >
-          Updates & Announcements
-        </h1>
-        <p className="text-sm max-w-xl" style={{ color: 'rgba(255,255,255,0.4)', lineHeight: 1.7 }}>
-          Script patches, new additions, and hub announcements — all in one place.
-        </p>
-      </div>
-
-      {/* Grid with filters */}
-      <div className="px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-14">
-        <UpdatesGrid updates={updates} />
+    <div className={reiyaBody.variable + ' ' + reiyaHeading.variable + ' min-h-screen bg-page font-[family-name:var(--font-reiya-body)] text-white [&_h1]:font-[family-name:var(--font-reiya-heading)] [&_h2]:font-[family-name:var(--font-reiya-heading)]'}>
+      <div className="px-4 pt-14 pb-28 md:pl-24 md:pr-10">
+        <div className="mx-auto max-w-5xl">
+          <header className="mb-10">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300/80">Changelog</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Updates &amp; announcements</h1>
+            <p className="mt-3 max-w-xl text-white/60">Script patches, new additions and hub news, all in one place.</p>
+          </header>
+          <UpdatesGrid updates={updates} />
+        </div>
       </div>
     </div>
   );

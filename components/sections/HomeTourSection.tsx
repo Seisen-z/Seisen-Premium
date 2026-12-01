@@ -29,7 +29,7 @@ const STEPS: TourStep[] = [
     id: 'premium',
     title: 'Premium Scripts',
     description:
-      'Unlock exclusive scripts with advanced features. One purchase, lifetime access — no subscriptions.',
+      'Unlock exclusive scripts with advanced features. One purchase, no subscriptions.',
     icon: <Crown size={36} />,
   },
   {
@@ -42,8 +42,8 @@ const STEPS: TourStep[] = [
 ];
 
 const C = {
-  accent:    '#c9a97a',
-  accentSoft:'#d4b896',
+  accent:    '#5eead4',
+  accentSoft:'#99f6e4',
 };
 
 export default function HomeTourSection() {

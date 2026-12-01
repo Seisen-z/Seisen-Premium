@@ -17,7 +17,7 @@ interface Script {
   features?: string[];
 }
 
-const ACCENT = '#c9a97a';
+const ACCENT = '#5eead4';
 
 export default function ScriptShowcaseCarousel({
   scripts,
@@ -110,7 +110,7 @@ export default function ScriptShowcaseCarousel({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-sm"
                 style={
                   isPremiumOnly(activeScript)
-                    ? { backgroundColor: 'rgba(201,169,122,0.15)', color: ACCENT, border: `1px solid rgba(201,169,122,0.3)` }
+                    ? { backgroundColor: 'rgba(94,234,212,0.15)', color: ACCENT, border: `1px solid rgba(94,234,212,0.3)` }
                     : { backgroundColor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.12)' }
                 }
               >
@@ -249,7 +249,7 @@ export default function ScriptShowcaseCarousel({
 
               <div
                 className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
-                style={{ boxShadow: `inset 0 0 0 1px rgba(201,169,122,0.3)` }}
+                style={{ boxShadow: `inset 0 0 0 1px rgba(94,234,212,0.3)` }}
               />
             </motion.div>
           );
@@ -259,7 +259,7 @@ export default function ScriptShowcaseCarousel({
         <Link
           href="/scripts"
           className="relative aspect-square rounded-xl overflow-hidden flex items-center justify-center group"
-          style={{ border: `1px solid rgba(201,169,122,0.2)`, backgroundColor: 'rgba(201,169,122,0.04)' }}
+          style={{ border: `1px solid rgba(94,234,212,0.2)`, backgroundColor: 'rgba(94,234,212,0.04)' }}
         >
           <div className="text-center">
             <ArrowRight

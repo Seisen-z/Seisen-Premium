@@ -13,7 +13,7 @@ interface Script {
   displayType?: string;
 }
 
-const ACCENT = '#c9a97a';
+const ACCENT = '#5eead4';
 
 export default function MiniScriptGrid({ scripts }: { scripts: Script[] }) {
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
@@ -96,7 +96,7 @@ export default function MiniScriptGrid({ scripts }: { scripts: Script[] }) {
             {/* Hover accent border */}
             <div
               className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
-              style={{ boxShadow: `inset 0 0 0 1px rgba(201,169,122,0.3)` }}
+              style={{ boxShadow: `inset 0 0 0 1px rgba(94,234,212,0.3)` }}
             />
           </Link>
         );
@@ -106,7 +106,7 @@ export default function MiniScriptGrid({ scripts }: { scripts: Script[] }) {
       <Link
         href="/scripts"
         className="relative aspect-square rounded-xl overflow-hidden flex items-center justify-center group"
-        style={{ border: `1px solid rgba(201,169,122,0.2)`, backgroundColor: 'rgba(201,169,122,0.04)' }}
+        style={{ border: `1px solid rgba(94,234,212,0.2)`, backgroundColor: 'rgba(94,234,212,0.04)' }}
       >
         <div className="text-center">
           <ArrowRight

@@ -1,5 +1,5 @@
-import { Manrope, Sora } from 'next/font/google';
+import { fontBody, fontDisplay } from '@/lib/fonts';
 
-/** Fonts used only on the Reiya page: Sora for headings, Manrope for everything else. */
-export const reiyaHeading = Sora({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-reiya-heading' });
-export const reiyaBody = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-reiya-body' });
+/** Kept for existing imports. Every page now shares the three fonts in lib/fonts.ts. */
+export const reiyaHeading = fontDisplay;
+export const reiyaBody = fontBody;

@@ -17,7 +17,7 @@ interface Script {
   features?: string[];
 }
 
-const ACCENT = '#c9a97a';
+const ACCENT = '#5eead4';
 const MENU_SPRING = { type: 'spring', stiffness: 240, damping: 20, mass: 1 } as const;
 
 interface FilterItem { id: string; label: string; count: number; icon?: React.ElementType; color?: string }
@@ -43,9 +43,9 @@ function FilterDropdown({ label, value, items, onChange }: {
         onClick={() => setOpen(p => !p)}
         className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer"
         style={{
-          backgroundColor: value !== 'All' ? 'rgba(201,169,122,0.1)' : 'rgba(255,255,255,0.04)',
+          backgroundColor: value !== 'All' ? 'rgba(94,234,212,0.1)' : 'rgba(255,255,255,0.04)',
           color: value !== 'All' ? ACCENT : 'rgba(255,255,255,0.55)',
-          borderColor: value !== 'All' ? 'rgba(201,169,122,0.3)' : 'rgba(255,255,255,0.1)',
+          borderColor: value !== 'All' ? 'rgba(94,234,212,0.3)' : 'rgba(255,255,255,0.1)',
         }}
       >
         <span>{value === 'All' ? label : active?.label ?? label}</span>
@@ -177,7 +177,7 @@ function ScriptCard({ script, thumbnail }: { script: Script; thumbnail?: string 
           <button
             onClick={handleCopy}
             className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all opacity-0 group-hover:opacity-100"
-            style={{ backgroundColor: copied ? 'rgba(110,231,183,0.12)' : 'rgba(201,169,122,0.1)', color: copied ? '#6ee7b7' : ACCENT, border: `1px solid ${copied ? 'rgba(110,231,183,0.25)' : 'rgba(201,169,122,0.2)'}` }}
+            style={{ backgroundColor: copied ? 'rgba(110,231,183,0.12)' : 'rgba(94,234,212,0.1)', color: copied ? '#6ee7b7' : ACCENT, border: `1px solid ${copied ? 'rgba(110,231,183,0.25)' : 'rgba(94,234,212,0.2)'}` }}
           >
             {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
             {copied ? 'Copied' : 'Copy'}
@@ -254,7 +254,7 @@ export default function HomeScriptList({ scripts }: { scripts: Script[] }) {
             onChange={e => setSearch(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 rounded-full text-xs text-white outline-none transition-all"
             style={{ backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', caretColor: ACCENT }}
-            onFocus={e => (e.currentTarget.style.borderColor = 'rgba(201,169,122,0.4)')}
+            onFocus={e => (e.currentTarget.style.borderColor = 'rgba(94,234,212,0.4)')}
             onBlur={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)')}
           />
           {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 cursor-pointer text-sm leading-none">×</button>}

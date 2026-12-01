@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PayPalSDK } from '@/lib/server/paypal';
 import { VatCalculator } from '@/lib/server/vat';
 import { TicketDatabase } from '@/lib/server/db';
+import { PREMIUM_PLANS } from '@/lib/premium-plans';
 import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
 
 export async function POST(req: NextRequest) {
@@ -30,9 +31,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
 
     // Pricing (server-side authoritative)
-    const pricing: Record<string, number> = {
-        weekly: 3, monthly: 6, annual: 60, annual_weekly: 30, lifetime: 12,
-    };
+    const pricing: Record<string, number> = Object.fromEntries(
+        Object.entries(PREMIUM_PLANS).map(([tier, plan]) => [tier, plan.price]),
+    );
 
     // ── Cart mode: body.items = [{tier, quantity}, ...] ──────────────────────
     type CartItem = { tier: string; quantity: number };
@@ -121,8 +122,8 @@ export async function POST(req: NextRequest) {
     // Dynamic Frontend URL for Redirects
     const frontendUrl = req.nextUrl.origin;
 
-    const returnUrl = `${frontendUrl}/checkout?plan=${tier}`;
-    const cancelUrl = `${frontendUrl}/checkout?plan=${tier}&canceled=true`;
+    const returnUrl = `${frontendUrl}/premium?plan=${tier}`;
+    const cancelUrl = `${frontendUrl}/premium?plan=${tier}&canceled=true`;
 
     // Encode quantity into custom_id so capture-order can read it: "lifetime:3"
     const customId = `${tier}:${quantity}`;

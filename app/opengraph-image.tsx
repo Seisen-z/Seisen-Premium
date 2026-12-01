@@ -10,7 +10,7 @@ export default function Image() {
     (
       <div
         style={{
-          background: '#080808',
+          background: 'var(--role-page)',
           width: '100%',
           height: '100%',
           display: 'flex',
@@ -42,12 +42,12 @@ export default function Image() {
         </div>
 
         {/* Title */}
-        <div style={{ fontSize: '130px', fontWeight: 800, color: 'white', letterSpacing: '-0.04em', lineHeight: 1, marginBottom: '20px' }}>
+        <div style={{ fontSize: '130px', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.04em', lineHeight: 1, marginBottom: '20px' }}>
           Seisen
         </div>
 
         {/* Subtitle */}
-        <div style={{ fontSize: '26px', color: 'rgba(255,255,255,0.45)', lineHeight: 1.5, maxWidth: '520px', marginBottom: 'auto' }}>
+        <div style={{ fontSize: '26px', color: 'rgba(244, 240, 226,0.45)', lineHeight: 1.5, maxWidth: '520px', marginBottom: 'auto' }}>
           Premium Roblox scripts for enhanced gaming.
         </div>
 
@@ -59,9 +59,9 @@ export default function Image() {
               style={{
                 padding: '10px 22px',
                 borderRadius: '100px',
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                color: 'rgba(255,255,255,0.55)',
+                background: 'rgba(244, 240, 226,0.04)',
+                border: '1px solid rgba(244, 240, 226,0.1)',
+                color: 'rgba(244, 240, 226,0.55)',
                 fontSize: '15px',
               }}
             >

@@ -81,10 +81,10 @@ export default function ScriptCarousel({ scripts }: ScriptCarouselProps) {
                     <div 
                       className="relative aspect-square rounded-xl overflow-hidden border border-white/10 bg-[#1a1a1a] transition-all duration-300 group-hover:scale-105"
                       style={{
-                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderColor: 'rgba(255,255,255, 0.1)',
                       }}
                       onMouseEnter={(e) => e.currentTarget.style.borderColor = `rgba(var(--accent-rgb), 0.5)`}
-                      onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
+                      onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255, 0.1)'}
                     >
                         {thumb ? (
                             <img 

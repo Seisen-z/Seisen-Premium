@@ -17,7 +17,7 @@ interface Script {
   features?: string[];
 }
 
-const ACCENT = '#c9a97a';
+const ACCENT = '#5eead4';
 
 export default function FeaturedScriptCard({ script }: { script: Script }) {
   const [thumbnail, setThumbnail] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export default function FeaturedScriptCard({ script }: { script: Script }) {
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-sm"
           style={
             isPremium
-              ? { backgroundColor: 'rgba(201,169,122,0.15)', color: ACCENT, border: `1px solid rgba(201,169,122,0.3)` }
+              ? { backgroundColor: 'rgba(94,234,212,0.15)', color: ACCENT, border: `1px solid rgba(94,234,212,0.3)` }
               : isBoth
               ? { backgroundColor: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.18)' }
               : { backgroundColor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.12)' }
@@ -158,7 +158,7 @@ export default function FeaturedScriptCard({ script }: { script: Script }) {
             className="inline-flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
             style={
               isPremium
-                ? { backgroundColor: 'rgba(201,169,122,0.15)', color: ACCENT, border: `1px solid rgba(201,169,122,0.3)`, backdropFilter: 'blur(8px)' }
+                ? { backgroundColor: 'rgba(94,234,212,0.15)', color: ACCENT, border: `1px solid rgba(94,234,212,0.3)`, backdropFilter: 'blur(8px)' }
                 : { backgroundColor: 'rgba(255,255,255,0.12)', color: 'white', border: '1px solid rgba(255,255,255,0.18)', backdropFilter: 'blur(8px)' }
             }
           >

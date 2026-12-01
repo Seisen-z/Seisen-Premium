@@ -29,6 +29,12 @@ const REVIEWS_BY_CATEGORY = {
   ]
 };
 
+/** Discord CDN avatar at a larger size; falls back to one of Discord's default avatars. */
+function discordAvatarUrl(avatar: string | null | undefined, seed: string): string {
+  if (avatar && /^https:\/\/cdn\.discordapp\.com\//.test(avatar)) return avatar.split('?')[0] + '?size=512';
+  return `https://cdn.discordapp.com/embed/avatars/${hashCode(seed) % 5}.png`;
+}
+
 function maskEmail(email: string): string {
   const [name, domain] = email.split('@');
   if (!name || !domain) return email;
@@ -208,7 +214,7 @@ export async function getRecentTestimonials(): Promise<TestimonialData[]> {
           content,
           author: authorName,
           role: r.game ? r.game : 'Premium Member',
-          avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`,
+          avatar: discordAvatarUrl(null, String(seed)),
           rating: r.rating,
           highlight: r.rating >= 5,
         };
@@ -217,7 +223,7 @@ export async function getRecentTestimonials(): Promise<TestimonialData[]> {
 
     const { data: payments, error } = await supabase
       .from('payments')
-      .select('payer_email, tier, created_at, roblox_username')
+      .select('payer_email, tier, created_at, roblox_username, discord_tag, discord_avatar')
       .neq('payer_email', 'sb-4328s33649666@personal.example.com') 
       .not('payer_email', 'like', '%@personal.example.com')
       .order('created_at', { ascending: false })
@@ -268,6 +274,7 @@ export async function getRecentTestimonials(): Promise<TestimonialData[]> {
 
     const generatedTestimonials = payments
       .filter(p => {
+        if (!p.discord_avatar) return false; // only customers with a Discord profile picture
         const hasEmail = p.payer_email && p.payer_email !== 'EMPTY';
         const hasRoblox = !!p.roblox_username;
         return hasEmail || hasRoblox;
@@ -325,7 +332,9 @@ export async function getRecentTestimonials(): Promise<TestimonialData[]> {
         }
 
         let authorName = 'Verified User';
-        if (payment.roblox_username) {
+        if (payment.discord_tag) {
+            authorName = String(payment.discord_tag).replace(/#0$/, '');
+        } else if (payment.roblox_username) {
             authorName = maskUsername(payment.roblox_username);
         } else if (payment.payer_email && payment.payer_email !== 'EMPTY') {
             authorName = maskEmail(payment.payer_email);
@@ -335,7 +344,7 @@ export async function getRecentTestimonials(): Promise<TestimonialData[]> {
           content: content,
           author: authorName,
           role: scriptName,
-          avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${seedString}`,
+          avatar: discordAvatarUrl(payment.discord_avatar, seedString),
           rating: 5,
           highlight: false 
         };

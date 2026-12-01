@@ -23,12 +23,12 @@ export async function GET(req: NextRequest) {
     const activePlan = latestPayment ? latestPayment.tier : 'None';
 
     // Calculate subscription expiry from the most recent completed payment
-    const TIER_DAYS: Record<string, number | null> = { weekly: 7, monthly: 30, lifetime: null };
+    const TIER_DAYS: Record<string, number | null> = { weekly: 7, monthly: 30, quarterly: 90, semiannual: 180, annual: 365, lifetime: null };
     let subscription: { tier: string; expiresAt: string | null; daysRemaining: number | null } | null = null;
 
     const activePaid = payments.find((p: any) =>
       (p.payment_status === 'COMPLETED' || p.payment_status === 'paid') &&
-      ['weekly', 'monthly', 'lifetime'].includes((p.tier || '').toLowerCase())
+      ['weekly', 'monthly', 'quarterly', 'semiannual', 'annual', 'lifetime'].includes((p.tier || '').toLowerCase())
     );
 
     if (activePaid) {

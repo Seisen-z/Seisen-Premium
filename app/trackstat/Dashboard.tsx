@@ -12,13 +12,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const utcDay = (t: number) => new Date(t).toISOString().slice(0, 10);
 const shortDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString([], { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const hours = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h ${Math.round(minutes % 60)}m` : `${Math.round(minutes)}m`);
-const pill = (on: boolean) => `rounded-lg px-3 py-1.5 text-sm transition-colors ${on ? 'bg-ts-accent font-medium text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`;
+const pill = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm transition-colors ${on ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`;
 
 function Kpi({ icon, label, value, hint, spark }: { icon: React.ReactNode; label: string; value: string; hint: string; spark?: number[] }) {
   return (
     <div className={`${card} p-4`}>
-      <div className="flex items-center gap-2 text-xs text-ts-fg/45"><span className="text-ts-accent">{icon}</span>{label}</div>
-      <p className="mt-2 truncate font-mono text-2xl text-ts-fg">{value}</p>
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ts-fg/45"><span className="truncate">{label}</span><span className="text-ts-accent [&>svg]:h-4 [&>svg]:w-4">{icon}</span></div>
+      <p className="mt-3 truncate text-2xl font-semibold tracking-tight text-ts-fg">{value}</p>
       <p className="mt-1 truncate text-xs text-ts-fg/40">{hint}</p>
       {spark && <div className="mt-2"><Sparkline values={spark} /></div>}
     </div>

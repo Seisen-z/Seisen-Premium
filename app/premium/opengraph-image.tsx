@@ -10,7 +10,7 @@ export default function Image() {
     (
       <div
         style={{
-          background: '#080808',
+          background: 'var(--role-page)',
           width: '100%',
           height: '100%',
           display: 'flex',
@@ -53,13 +53,13 @@ export default function Image() {
         </div>
 
         {/* Title */}
-        <div style={{ fontSize: '80px', fontWeight: 800, color: 'white', letterSpacing: '-0.03em', lineHeight: 1.05, marginBottom: '24px' }}>
+        <div style={{ fontSize: '80px', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.03em', lineHeight: 1.05, marginBottom: '24px' }}>
           No key system.{'\n'}Full access.
         </div>
 
         {/* Subtitle */}
-        <div style={{ fontSize: '22px', color: 'rgba(255,255,255,0.45)', lineHeight: 1.6, maxWidth: '560px', marginBottom: 'auto' }}>
-          Every script, zero checkpoints. Weekly, monthly, or lifetime — starting at ₱149.
+        <div style={{ fontSize: '22px', color: 'rgba(244, 240, 226,0.45)', lineHeight: 1.6, maxWidth: '560px', marginBottom: 'auto' }}>
+          Every script, zero checkpoints. 1, 3, 6 or 12 months — one-time payment.
         </div>
 
         {/* Bottom features */}

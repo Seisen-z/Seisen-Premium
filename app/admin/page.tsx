@@ -41,7 +41,7 @@ const METHODS: { id: PaymentMethod; label: string; color: string }[] = [
   { id: 'paypal', label: 'PayPal', color: '#38bdf8' },
 ];
 const TIERS: PremiumTier[] = ['monthly', 'lifetime'];
-const TIER_COLOR: Record<string, string> = { monthly: '#a78bfa', lifetime: '#34d399' };
+const TIER_COLOR: Record<string, string> = { monthly: '#6471e0', lifetime: '#34d399' };
 
 function initStock(): Record<PremiumTier, Record<PaymentMethod, number>> {
   return { 
@@ -391,7 +391,7 @@ export default function AdminPage() {
     <div className="min-h-screen" style={{ background: '#060606' }}>
 
       {/* ── Sticky horizontal tab bar ── */}
-      <div className="sticky top-14 z-30" style={{ background: '#080808', borderBottom: '1px solid #141414' }}>
+      <div className="sticky top-14 z-30" style={{ background: 'var(--role-page)', borderBottom: '1px solid #141414' }}>
         <div className="max-w-6xl mx-auto px-6 flex items-center justify-between h-12">
           {/* Tabs */}
           <div className="flex items-center gap-0.5">
@@ -400,7 +400,7 @@ export default function AdminPage() {
               return (
                 <button key={id} onClick={() => setTab(id)}
                   className="relative flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all"
-                  style={{ color: active ? '#fff' : '#383838', background: active ? 'rgba(255,255,255,0.05)' : 'transparent' }}>
+                  style={{ color: active ? 'white' : '#383838', background: active ? 'rgba(255,255,255,0.05)' : 'transparent' }}>
                   <Icon className="w-3.5 h-3.5" style={{ color: active ? 'var(--accent)' : undefined }} />
                   {label}
                   {id === 'tickets' && openCount > 0 && (
@@ -447,7 +447,7 @@ export default function AdminPage() {
                   { l: 'Total orders',   v: stats.totalPurchases,                                              c: '#6b7280' },
                   { l: 'PayPal revenue', v: `$${stats.paypalRevenue.toFixed(2)}`,                              c: '#38bdf8' },
                   { l: 'Robux earned',   v: `${stats.robloxRevenue.toLocaleString()} R$`,                      c: '#fbbf24' },
-                  { l: 'Unique buyers',  v: new Set(payments.map(p => p.payer_email || p.roblox_username)).size, c: '#a78bfa' },
+                  { l: 'Unique buyers',  v: new Set(payments.map(p => p.payer_email || p.roblox_username)).size, c: '#6471e0' },
                 ].map(s => (
                   <div key={s.l} className="rounded-xl px-5 py-4" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
                     <p className="text-[10px] font-semibold uppercase tracking-widest mb-2" style={{ color: '#282828' }}>{s.l}</p>
@@ -477,7 +477,7 @@ export default function AdminPage() {
                       <th key={h} className="text-left px-5 py-3 text-[10px] font-bold uppercase tracking-widest" style={{ color: '#252525' }}>{h}</th>
                     ))}</tr>
                   </thead>
-                  <tbody style={{ background: '#080808' }}>
+                  <tbody style={{ background: 'var(--role-page)' }}>
                     {loading && <tr><td colSpan={6} className="py-16 text-center"><Loader2 className="w-4 h-4 animate-spin mx-auto" style={{ color: '#222' }} /></td></tr>}
                     {!loading && pagPay.length === 0 && <tr><td colSpan={6} className="py-16 text-center text-sm" style={{ color: '#222' }}>No transactions.</td></tr>}
                     {!loading && pagPay.map(p => {
@@ -689,11 +689,11 @@ export default function AdminPage() {
                         onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = '#141414'}>
                         <div className="flex items-start justify-between">
                           <div className="w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden"
-                            style={{ background: isPrem ? 'rgba(167,139,250,0.1)' : 'rgba(56,189,248,0.08)', border: `1px solid ${isPrem ? 'rgba(167,139,250,0.2)' : 'rgba(56,189,248,0.15)'}` }}>
+                            style={{ background: isPrem ? 'rgba(100,113,224,0.1)' : 'rgba(56,189,248,0.08)', border: `1px solid ${isPrem ? 'rgba(100,113,224,0.2)' : 'rgba(56,189,248,0.15)'}` }}>
                             {script.universeId && thumbnails[script.universeId] ? (
                               <img src={thumbnails[script.universeId]} alt={script.name} className="w-full h-full object-cover" />
                             ) : (
-                              <FileCode className="w-4.5 h-4.5" style={{ color: isPrem ? '#a78bfa' : '#38bdf8', width: 18, height: 18 }} />
+                              <FileCode className="w-4.5 h-4.5" style={{ color: isPrem ? '#6471e0' : '#38bdf8', width: 18, height: 18 }} />
                             )}
                           </div>
                           <span className="flex items-center gap-1.5 text-[11px] font-semibold"
@@ -711,7 +711,7 @@ export default function AdminPage() {
                         <div className="flex items-center justify-between pt-3" style={{ borderTop: '1px solid #141414' }}>
                           <div className="flex items-center gap-2">
                             <span className="text-[11px] font-semibold px-2 py-0.5 rounded"
-                              style={{ background: isPrem ? 'rgba(167,139,250,0.1)' : 'rgba(56,189,248,0.08)', color: isPrem ? '#a78bfa' : '#38bdf8' }}>
+                              style={{ background: isPrem ? 'rgba(100,113,224,0.1)' : 'rgba(56,189,248,0.08)', color: isPrem ? '#6471e0' : '#38bdf8' }}>
                               {script.type}
                             </span>
                             {fLen > 0 && <span className="text-[11px]" style={{ color: '#2a2a2a' }}>{fLen} features</span>}
@@ -805,8 +805,8 @@ export default function AdminPage() {
                   )}
                 </div>
                 {stockLoad
-                  ? <div className="py-12 flex items-center justify-center" style={{ background: '#080808' }}><Loader2 className="w-4 h-4 animate-spin" style={{ color: '#2a2a2a' }} /></div>
-                  : <table className="w-full" style={{ background: '#080808' }}>
+                  ? <div className="py-12 flex items-center justify-center" style={{ background: 'var(--role-page)' }}><Loader2 className="w-4 h-4 animate-spin" style={{ color: '#2a2a2a' }} /></div>
+                  : <table className="w-full" style={{ background: 'var(--role-page)' }}>
                       <thead><tr style={{ borderBottom: '1px solid #111' }}>
                         <th className="text-left px-5 py-3 text-[10px] font-bold uppercase tracking-widest" style={{ color: '#252525' }}>Method</th>
                         {TIERS.map(t => <th key={t} className="text-center px-5 py-3 text-[10px] font-bold uppercase tracking-widest capitalize" style={{ color: '#252525' }}>{t}</th>)}
@@ -852,7 +852,7 @@ export default function AdminPage() {
                   <p className="text-[13px] font-bold text-white">Platform URLs</p>
                   <p className="text-[11px] mt-0.5" style={{ color: '#252525' }}>GitHub raw endpoints</p>
                 </div>
-                <div className="p-5 space-y-4" style={{ background: '#080808' }}>
+                <div className="p-5 space-y-4" style={{ background: 'var(--role-page)' }}>
                   {ghLoad
                     ? <div className="flex items-center gap-2 text-[12px]" style={{ color: '#333' }}><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…</div>
                     : <>

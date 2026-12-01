@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import Link from 'next/link';
 import { Activity, ArrowLeft, Boxes, CalendarDays, ChevronRight, Clock, Gem, LayoutGrid, Link2, List, PawPrint, RefreshCw, Search, TrendingUp, Users, Plus, Sun, Moon, LayoutDashboard, Settings as SettingsIcon, Layers, Sparkles, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTrackstatTheme } from './theme';
+import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 import type { Theme } from './themeConfig';
 import { PET_SIMULATOR_99, BLOX_FRUITS, compactCount, type CatalogEntry, type Counts, type InventoryStack, type TrackstatAccount, type TrackstatResponse } from '@/lib/trackstat';
 import BloxFruitsView from './BloxFruitsView';
@@ -254,10 +255,10 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
           )}
         </div>)}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-ts-fg">Supported Games (2)</h3>
+          <div><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ts-accent">Games</p><h3 className="mt-1 text-2xl font-semibold tracking-tight text-ts-fg">Supported games</h3></div>
           <div className="flex items-center gap-2">
-            <label className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ts-fg/35" /><input aria-label="Search game" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search game…" className="w-48 rounded-lg border border-ts-fg/10 bg-ts-surface py-2 pl-9 pr-3 text-sm text-ts-fg outline-none focus:border-ts-accent" /></label>
-            {([false, true] as const).map(l => <button key={String(l)} aria-label={l ? 'List view' : 'Grid view'} aria-pressed={listView === l} onClick={() => setListView(l)} className={`grid h-9 w-9 place-items-center rounded-lg border ${listView === l ? 'border-ts-accent/50 bg-ts-accent/10 text-ts-accent' : 'border-ts-fg/10 text-ts-fg/50'}`}>{l ? <List size={16} /> : <LayoutGrid size={16} />}</button>)}
+            <label className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ts-fg/35" /><input aria-label="Search game" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search game…" className="w-52 rounded-full border border-ts-fg/10 bg-ts-surface py-2.5 pl-9 pr-3 text-sm text-ts-fg outline-none focus:border-ts-fg/40" /></label>
+            {([false, true] as const).map(l => <button key={String(l)} aria-label={l ? 'List view' : 'Grid view'} aria-pressed={listView === l} onClick={() => setListView(l)} className={`grid h-10 w-10 place-items-center rounded-full border ${listView === l ? 'border-ts-accent bg-ts-accent text-ts-accent-fg' : 'border-ts-fg/10 text-ts-fg/50 hover:text-ts-fg'}`}>{l ? <List size={16} /> : <LayoutGrid size={16} />}</button>)}
           </div>
         </div>
         {(() => {
@@ -292,8 +293,8 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
             <Img src={data?.media?.game} className="h-16 w-16 shrink-0 rounded-lg bg-gradient-to-br from-ts-accent/25 to-ts-raised" fallback={<PawPrint size={30} className="text-ts-accent" />} />
             <div className="min-w-0"><h2 className="text-xl font-semibold text-ts-fg">Pet Simulator 99</h2><p className={`mt-1 flex items-center gap-2 text-sm ${live ? 'text-ts-pos' : 'text-ts-fg/40'}`}><span className={`h-2 w-2 rounded-full ${live ? 'bg-ts-pos' : 'bg-ts-fg/30'}`} />{live ? 'Tracking' : 'Not tracking'}</p><p className="mt-1 text-xs text-ts-fg/45">Tracking your inventory, daily gains and activity.</p></div>
           </div>
-          <div className="mt-5 flex gap-1 overflow-x-auto border-t border-ts-fg/[0.07] pt-3" role="tablist" aria-label="Game sections">
-            {tabs.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`flex shrink-0 items-center gap-2 border-b-2 px-4 pb-2 pt-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ts-accent ${tab === t.id ? 'border-ts-accent text-ts-accent' : 'border-transparent text-ts-fg/45 hover:text-ts-fg'}`}><t.icon size={14} />{t.label}</button>)}
+          <div className="mt-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-ts-fg/10 bg-ts-inset p-1" role="tablist" aria-label="Game sections">
+            {tabs.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ts-accent ${tab === t.id ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'text-ts-fg/55 hover:text-ts-fg'}`}><t.icon size={14} />{t.label}</button>)}
           </div>
         </div>
         {tab !== 'community' && tab !== 'inventory' && <DailyPicker value={day} onChange={setDay} />}
@@ -312,7 +313,7 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
             <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
               <div className={`${card} p-5`}>
                 <div className="mb-4 flex items-center justify-between"><h3 className="text-sm font-semibold text-ts-fg">Daily Activity</h3><button onClick={() => setTab('gains')} className="flex items-center gap-1 text-xs text-ts-accent hover:underline">View All <ChevronRight size={12} /></button></div>
-                <div className="mb-3 flex flex-wrap gap-1" role="group" aria-label="Daily activity category">{categories.map(c => <button key={c.id} aria-pressed={recentCategory === c.id} onClick={() => setRecentCategory(c.id)} className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${recentCategory === c.id ? 'bg-ts-accent font-medium text-ts-accent-fg' : 'bg-ts-fg/[0.04] text-ts-fg/55 hover:text-ts-fg'}`}>{c.label}</button>)}</div>
+                <div className="mb-3 flex flex-wrap gap-1" role="group" aria-label="Daily activity category">{categories.map(c => <button key={c.id} aria-pressed={recentCategory === c.id} onClick={() => setRecentCategory(c.id)} className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${recentCategory === c.id ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'bg-ts-fg/[0.04] text-ts-fg/55 hover:text-ts-fg'}`}>{c.label}</button>)}</div>
                 {recent.length ? <ul className="divide-y divide-ts-fg/[0.05]">{recent.map((r, i) => <li key={`${r.name}:${i}`} className="flex items-center gap-3 py-2.5 text-sm"><Img src={images[r.name.toLowerCase()]} className="h-9 w-9 shrink-0 object-contain" fallback={<Gem size={14} className="text-ts-fg/25" />} /><span className="min-w-0 flex-1"><span className="block truncate text-ts-fg/85">{r.name}</span><span className="text-xs capitalize text-ts-fg/35">{r.kind} · {ago(r.at)}</span></span><span className="shrink-0 rounded-md bg-ts-pos/10 px-2 py-0.5 font-mono text-xs text-ts-pos">+{compactCount(r.gained)}</span></li>)}</ul> : <p className="text-sm text-ts-fg/40">{recentCategory === 'all' ? 'No gains recorded yet.' : 'No daily activity in this category.'}</p>}
               </div>
               <div className={`${card} flex flex-col p-5`}><h3 className="-mb-6 text-sm font-semibold text-ts-fg">Gains Chart</h3><GainChart daily={(history?.daily ?? []).filter(day => day.game_id === PET_SIMULATOR_99)} /></div>
@@ -324,7 +325,7 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
                   {topStacks.map((t, i) => {
                     const info = catalog[t.k];
                     return (
-                      <div key={`${t.k}:${i}`} className="rounded-lg border border-ts-fg/[0.06] bg-ts-fg/[0.02] p-3 text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${info?.rarity_color ?? '#7458f5'}22, transparent 70%)` }}>
+                      <div key={`${t.k}:${i}`} className="rounded-lg border border-ts-fg/[0.06] bg-ts-fg/[0.02] p-3 text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${info?.rarity_color ?? '#2dd4bf'}22, transparent 70%)` }}>
                         <Img src={info?.stored} backup={info?.image} className="mx-auto h-14 w-14 object-contain" fallback={<Gem size={22} className="text-ts-fg/25" />} />
                         <p className="mt-2 truncate text-xs font-medium text-ts-fg" title={info?.name}>{info?.name ?? t.k.split(':')[1]}</p>
                         <p className="mt-1 flex items-center justify-center gap-1 font-mono text-xs text-ts-cyan"><Gem size={11} />{compactCount((t.r ?? 0) * t.a)}</p>
@@ -350,7 +351,7 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
   }
 
   const collapsed = settings.collapsed;
-  const row = (active: boolean, compact = false) => `relative flex w-full items-center rounded-lg px-3 text-left transition-colors ${compact ? 'gap-2.5 py-1.5 text-[13px]' : 'gap-3 py-2.5 text-sm'} ${collapsed ? 'md:justify-center md:px-0' : ''} ${active ? 'ts-clay-active bg-ts-fg/[0.07] font-medium text-ts-fg' : 'text-ts-fg/70 hover:bg-ts-fg/[0.04] hover:text-ts-fg'}`;
+  const row = (active: boolean, compact = false) => `relative flex w-full items-center rounded-xl px-3 text-left transition-colors ${compact ? 'gap-2.5 py-1.5 text-[13px]' : 'gap-3 py-2.5 text-sm'} ${collapsed ? 'md:justify-center md:px-0' : ''} ${active ? 'ts-clay-active bg-ts-fg/[0.06] font-medium text-ts-fg ring-1 ring-ts-fg/10' : 'text-ts-fg/70 hover:bg-ts-fg/[0.04] hover:text-ts-fg'}`;
   const bar = <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-ts-accent" />;
   const divider = <div className="my-3 h-px bg-ts-fg/[0.07]" />;
   const shown = ordered.filter(a => nameOf(a).toLowerCase().includes(accountQuery.trim().toLowerCase()));
@@ -360,21 +361,21 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
     <button key={label} onClick={onClick} aria-label={label} aria-current={active ? 'page' : undefined} className={`flex w-16 flex-col items-center gap-1 rounded-lg py-1.5 text-[11px] ${active ? 'text-ts-accent' : 'text-ts-fg/55'}`}>{icon}{label}</button>
   );
   return (
-    <div data-ts-theme={theme} className={`fixed inset-0 z-[200] overflow-auto bg-ts-bg md:grid ${collapsed ? 'md:grid-cols-[72px_minmax(0,1fr)]' : 'md:grid-cols-[270px_minmax(0,1fr)]'} md:overflow-hidden`}>
-      <aside className={`ts-clay-side hidden flex-col bg-ts-side py-5 md:flex md:h-full md:overflow-auto ${collapsed ? 'px-3' : 'px-4'}`}>
+    <div data-ts-theme={theme} className={`${reiyaBody.variable} ${reiyaHeading.variable} font-[family-name:var(--font-reiya-body)] [&_h1]:font-[family-name:var(--font-reiya-heading)] [&_h2]:font-[family-name:var(--font-reiya-heading)] fixed inset-0 z-[200] overflow-auto bg-ts-bg md:grid ${collapsed ? 'md:grid-cols-[72px_minmax(0,1fr)]' : 'md:grid-cols-[270px_minmax(0,1fr)]'} md:overflow-hidden`}>
+      <aside className={`ts-clay-side hidden flex-col border-r border-ts-fg/10 bg-ts-side py-5 md:flex md:h-full md:overflow-auto ${collapsed ? 'px-3' : 'px-4'}`}>
         <div className={`flex items-center ${collapsed ? 'flex-col gap-3' : 'gap-3 px-1'}`}>
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ts-accent text-ts-accent-fg"><Activity size={20} /></span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ts-fg text-ts-bg"><Activity size={19} /></span>
           {!collapsed && <div className="min-w-0 flex-1"><h1 className="truncate text-base font-semibold leading-tight text-ts-fg">Trackstat</h1><p className="truncate text-xs text-ts-fg/45">Pet Simulator 99</p></div>}
           <button onClick={() => update({ collapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="text-ts-fg/40 hover:text-ts-fg">{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button>
         </div>
         {!collapsed && <label className="relative mt-5 block"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ts-fg/40" /><input value={accountQuery} onChange={e => setAccountQuery(e.target.value)} placeholder="Search accounts..." aria-label="Search accounts" className="w-full rounded-lg bg-ts-inset py-2.5 pl-9 pr-3 text-sm text-ts-fg outline-none placeholder:text-ts-fg/35 focus-visible:ring-2 focus-visible:ring-ts-accent/40" /></label>}
         {divider}
-        {!collapsed && <p className="mb-1 px-3 text-xs text-ts-fg/40">Menu</p>}
+        {!collapsed && <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-ts-fg/35">Menu</p>}
         <button onClick={() => setPage('dashboard')} title="Dashboard" aria-label="Dashboard" className={row(page === 'dashboard')}>{page === 'dashboard' && bar}<LayoutDashboard size={17} />{text('Dashboard')}</button>
         <button onClick={() => setPage('combined')} title="All Accounts" aria-label="All Accounts" className={row(page === 'combined')}>{page === 'combined' && bar}<Layers size={17} />{text('All Accounts')}</button>
         <button onClick={() => setPage('connection')} title="Connection" aria-label="Connection" className={row(page === 'connection')}>{page === 'connection' && bar}<Link2 size={17} />{text('Connection')}</button>
         {divider}
-        {collapsed ? null : <div className="mb-1 flex items-center justify-between px-3"><p className="text-xs text-ts-fg/40">Accounts</p><button onClick={() => setPage('connection')} aria-label="Add account" className="text-ts-fg/45 hover:text-ts-fg"><Plus size={15} /></button></div>}
+        {collapsed ? null : <div className="mb-1 flex items-center justify-between px-3"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ts-fg/35">Accounts</p><button onClick={() => setPage('connection')} aria-label="Add account" className="text-ts-fg/45 hover:text-ts-fg"><Plus size={15} /></button></div>}
         {shown.map(a => {
           const active = page === 'games' && history?.index === a.index;
           const games = new Set(a.sessions.map(x => x.game_id)).size;
@@ -388,7 +389,7 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
         })}
         {!shown.length && !collapsed && <p className="px-3 py-2 text-xs text-ts-fg/40">{accounts.length ? 'No match' : 'No account connected'}</p>}
         {divider}
-        {!collapsed && <p className="mb-1 px-3 text-xs text-ts-fg/40">Help</p>}
+        {!collapsed && <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-ts-fg/35">Help</p>}
         <button onClick={() => void load()} title="Refresh" aria-label="Refresh" className={row(false)}><RefreshCw size={17} />{text('Refresh')}</button>
         <button onClick={toggleTheme} title="Switch theme" aria-label="Switch theme" className={row(false)}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}{text(theme === 'dark' ? 'Light mode' : 'Dark mode')}</button>
         <button onClick={() => setPage('settings')} title="Settings" aria-label="Settings" className={row(page === 'settings')}>{page === 'settings' && bar}<SettingsIcon size={17} />{text('Settings')}</button>
@@ -396,14 +397,14 @@ export default function TrackstatPanel({ initialTheme }: { initialTheme: Theme }
         <Link href="/" title="Back to Seisen" aria-label="Back to Seisen" className={row(false)}><ArrowLeft size={17} />{text('Back to Seisen')}</Link>
         <div className="mt-auto space-y-3 pt-3"><Freshness loadedAt={loadedAt} live={anyLive} compact={collapsed} /><AccountPopover compact={collapsed} count={accounts.length} onChange={accountChanged} /></div>
       </aside>
-      <section className="min-w-0 p-5 pb-24 md:h-full md:overflow-auto md:p-6 md:pb-6">
+      <section className="min-w-0 p-5 pb-24 md:h-full md:overflow-auto md:p-8 md:pb-8">
         <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
-          <span className="flex items-center gap-2 font-semibold text-ts-fg"><span className="grid h-8 w-8 place-items-center rounded-lg bg-ts-accent text-ts-accent-fg"><Activity size={16} /></span>Trackstat</span>
+          <span className="flex items-center gap-2 font-semibold text-ts-fg"><span className="grid h-8 w-8 place-items-center rounded-full bg-ts-fg text-ts-bg"><Activity size={15} /></span>Trackstat</span>
           <Freshness loadedAt={loadedAt} live={anyLive} />
         </div>
         {ordered.length > 1 && <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 md:hidden" role="group" aria-label="Accounts">{ordered.map(a => <button key={a.account.roblox_id} onClick={() => selectAccount(a.index)} aria-pressed={page === 'games' && history?.index === a.index} className={`flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm ${page === 'games' && history?.index === a.index ? 'bg-ts-accent/15 text-ts-fg' : 'bg-ts-fg/[0.05] text-ts-fg/65'}`}><Avatar src={avatarOf(a.account.roblox_id)} name={a.account.username} small />{nameOf(a)}</button>)}</div>}
         {error && <p role="alert" className="mb-5 rounded-lg border border-ts-warn/20 bg-ts-warn/5 p-4 text-sm text-ts-warn">{error}</p>}
-        {main}
+        <div className="mx-auto w-full max-w-6xl">{main}</div>
       </section>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-around bg-ts-side/95 px-2 py-1.5 backdrop-blur md:hidden">
         {phoneItem(page === 'dashboard', 'Dashboard', <LayoutDashboard size={19} />, () => setPage('dashboard'))}

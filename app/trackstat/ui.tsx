@@ -6,7 +6,7 @@ import inventoryStyles from './InventoryStats.module.css';
 import { thumbnailBlob } from '@/lib/client/trackstat-images';
 import { compactCount, type Counts, type TrackstatDailyGains, type TrackstatSession } from '@/lib/trackstat';
 
-export const card = 'ts-clay-card rounded-xl border border-ts-fg/[0.07] bg-ts-surface';
+export const card = 'ts-clay-card rounded-2xl border border-ts-fg/10 bg-ts-surface';
 export const inventoryStats = inventoryStyles.stats;
 const variantColors: Record<string, string> = { Silver: '#cbd5e1', Gold: '#fbbf24', Golden: '#fbbf24', Emerald: '#34d399', Ruby: '#f43f5e', Diamond: '#67e8f9', Shiny: '#fde68a' };
 export const variantStyle = (v: string): CSSProperties => v === 'Rainbow'
@@ -23,7 +23,7 @@ export function InventoryStat({ value, label, icon, tone, detail }: { value: str
     </div>
   </div>;
 }
-export const button = 'rounded-lg border border-ts-fg/10 px-4 py-2.5 text-sm text-ts-fg/70 transition-colors hover:border-ts-accent/50 hover:text-ts-accent focus-visible:outline-2 focus-visible:outline-ts-accent disabled:opacity-40';
+export const button = 'rounded-full border border-ts-fg/15 px-5 py-2.5 text-sm text-ts-fg/70 transition-colors hover:border-ts-accent/50 hover:text-ts-accent focus-visible:outline-2 focus-visible:outline-ts-accent disabled:opacity-40';
 export const total = (c: Counts) => Object.values(c).reduce((n, v) => n + v, 0);
 // When an item last increased (unix seconds, from the library); older saves have none, so the session's last sync time stands in
 export const gainAt = (d: { t?: number }, fallback: string) => (d.t ? new Date(d.t * 1000).toISOString() : fallback);
@@ -33,9 +33,9 @@ export const ago = (iso: string) => {
 };
 export function Stat({ icon, label, value, hint }: { icon: ReactNode; label: string; value: string; hint?: string }) {
   return (
-    <div className={`${card} flex items-center gap-4 p-4`}>
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-ts-accent/10 text-ts-accent">{icon}</span>
-      <div className="min-w-0"><p className="text-xs text-ts-fg/45">{label}</p><p className="mt-1 truncate font-mono text-xl text-ts-fg" title={hint}>{value}</p></div>
+    <div className={`${card} p-4`}>
+      <div className="flex items-center justify-between gap-2"><p className="truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-ts-fg/45">{label}</p><span className="shrink-0 text-ts-accent [&>svg]:h-4 [&>svg]:w-4">{icon}</span></div>
+      <p className="mt-3 truncate text-2xl font-semibold tracking-tight text-ts-fg" title={hint}>{value}</p>
     </div>
   );
 }
@@ -143,7 +143,7 @@ export function GainChart({ daily }: { daily: TrackstatDailyGains[] }) {
   };
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-3 flex justify-end gap-1" role="group" aria-label="Chart range">{(Object.keys(ranges) as (keyof typeof ranges)[]).map(r => <button key={r} aria-pressed={range === r} onClick={() => { setRange(r); setHover(null); }} className={`rounded-md px-3 py-1 text-xs transition-colors ${range === r ? 'bg-ts-accent font-medium text-ts-accent-fg' : 'bg-ts-fg/[0.04] text-ts-fg/55 hover:text-ts-fg'}`}>{r}</button>)}</div>
+      <div className="mb-3 flex justify-end gap-1" role="group" aria-label="Chart range">{(Object.keys(ranges) as (keyof typeof ranges)[]).map(r => <button key={r} aria-pressed={range === r} onClick={() => { setRange(r); setHover(null); }} className={`rounded-md px-3 py-1 text-xs transition-colors ${range === r ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'bg-ts-fg/[0.04] text-ts-fg/55 hover:text-ts-fg'}`}>{r}</button>)}</div>
       <div className="flex min-h-44 flex-1 gap-3">
           <div className="flex flex-col justify-between py-1 text-right font-mono text-[11px] text-ts-fg/40"><span>{compactCount(max)}</span><span>{compactCount(max / 2)}</span><span>0</span></div>
           <div className="flex min-w-0 flex-1 flex-col">

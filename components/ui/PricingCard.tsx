@@ -43,7 +43,7 @@ export default function PricingCard({
   badgeVariant = 'default',
   priceIcon,
   cardIcon,
-  cardColor = '#c9a97a',
+  cardColor = '#5eead4',
   originalPrice,
   stockStatusText,
   stockStatusVariant = 'in-stock',

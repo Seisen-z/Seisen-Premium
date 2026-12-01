@@ -34,8 +34,8 @@ const gutterText = (lines: number) => {
   for (let i = 0; i < total; i++) out[i] = i + 1;
   return out.join('\n');
 };
-const GUTTER_STYLE = { backgroundColor: '#1e1e1e', color: '#555', fontFamily: '"Fira Code", monospace', fontSize: 12, lineHeight: '20px', whiteSpace: 'pre' } as const;
-const EDITOR_FONT = { fontFamily: '"Fira Code", monospace', fontSize: 13, lineHeight: '20px', backgroundColor: '#1e1e1e', color: '#d4d4d4' } as const;
+const GUTTER_STYLE = { backgroundColor: '#1e1e1e', color: '#555', fontFamily: 'var(--font-code), monospace', fontSize: 12, lineHeight: '20px', whiteSpace: 'pre' } as const;
+const EDITOR_FONT = { fontFamily: 'var(--font-code), monospace', fontSize: 13, lineHeight: '20px', backgroundColor: '#1e1e1e', color: '#d4d4d4' } as const;
 const WATERMARK = '--[[ Seisen Obfuscator v1.0 | Protected by Seisen ]]\n';
 
 // Inject editor syntax colours once

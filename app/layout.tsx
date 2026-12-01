@@ -1,25 +1,13 @@
 import type { Metadata } from 'next';
-import { Inter, Fira_Code } from 'next/font/google';
+import { fontDisplay, fontBody, fontCode } from '@/lib/fonts';
 import './globals.css';
 import Dock from '@/components/layout/Dock';
-import Footer from '@/components/layout/Footer';
 import VisitorTracker from '@/components/layout/VisitorTracker';
 import CustomCursor from '@/components/ui/CustomCursor';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
-import ThemeSelector from '@/components/ui/ThemeSelector';
 import TabTitleAnimation from '@/components/layout/TabTitleAnimation';
 import { CartProvider } from '@/lib/client/cart';
 import CartBadge from '@/components/ui/CartBadge';
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-});
-
-const firaCode = Fira_Code({
-  subsets: ['latin'],
-  variable: '--font-fira-code',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://seisen.store'),
@@ -51,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${firaCode.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${fontDisplay.variable} ${fontBody.variable} ${fontCode.variable}`} suppressHydrationWarning>
       <body className="min-h-screen" suppressHydrationWarning>
         <CartProvider>
         <ThemeProvider>
@@ -63,9 +51,6 @@ export default function RootLayout({
             {/* Dock */}
             <Dock />
 
-            {/* Theme Selector */}
-            <ThemeSelector />
-
             {/* Floating cart badge */}
             <CartBadge />
 
@@ -73,11 +58,6 @@ export default function RootLayout({
             <main className="flex-1 pt-14 relative z-10">
               {children}
             </main>
-
-            {/* Footer */}
-            <footer className="mt-auto">
-              <Footer />
-            </footer>
           </div>
         </ThemeProvider>
         </CartProvider>

@@ -1,224 +1,57 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { CheckCircle2, ShoppingCart, Check } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { Check, ShoppingCart, ArrowUpRight } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { useSearchParams } from 'next/navigation';
+import { X } from 'lucide-react';
+import { CheckoutPanel } from '@/components/checkout/CheckoutPanel';
 import PremiumSkeleton from '@/components/ui/PremiumSkeleton';
 import CommunityVoices from '@/components/sections/CommunityVoices';
 import PurchaseCounter from '@/components/ui/PurchaseCounter';
 import { useCart } from '@/lib/client/cart';
+import { isPremiumPlan, PREMIUM_PLANS, PREMIUM_PLAN_ORDER, planDiscount, robuxAvailable, type PremiumPlan } from '@/lib/premium-plans';
+import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
-// ── Brand tokens ──────────────────────────────────────────────────────────────
-const C = {
-  accent:    '#c9a97a',
-  accentSoft:'#d4b896',
-  accentDim: '#9a7d58',
-  accentBg:  'rgba(201,169,122,0.1)',
-  accentBdr: 'rgba(201,169,122,0.22)',
-  accentBdr2:'rgba(201,169,122,0.35)',
-} as const;
+// Flip NEXT_PUBLIC_CRYPTO_ENABLED=true in the environment to turn crypto checkout on.
+const CRYPTO_ENABLED = process.env.NEXT_PUBLIC_CRYPTO_ENABLED === 'true';
 
-// ── Plan data ─────────────────────────────────────────────────────────────────
-const freePlan = {
-  plan: 'free',
-  title: 'Free',
-  badge: 'Ad-supported',
-  price: 'Free',
-  currency: '',
-  period: '',
-  billingNote: 'No payment needed',
-  description: 'Get started at no cost.',
-  cardColor: '#8a8a8a',
-  features: ['Free scripts', 'Checkpoint key system', 'Ads supported', 'Discord community'],
-};
+type Method = 'paypal' | 'robux' | 'crypto';
 
-const plans = [
-  {
-    plan: 'lifetime',
-    title: 'Lifetime',
-    badge: '14% OFF',
-    badgeVariant: 'best-value' as const,
-    price: 12,
-    currency: '€',
-    period: '',
-    billingNote: 'One-time payment',
-    description: 'Pay once. Access forever.',
-    cardColor: '#c9a97a',
-    featured: true,
-    features: [
-      'All premium scripts',
-      'No key system',
-      'Ad-free · ready to use',
-      'Priority support',
-      'Early access',
-      'Exclusive updates',
-      'Lifetime access',
-    ],
-  },
-  {
-    plan: 'monthly',
-    title: 'Monthly',
-    badge: '30 Days',
-    price: 6,
-    currency: '€',
-    period: '/month',
-    billingNote: 'Billed once per month',
-    description: 'Best for regular script users.',
-    cardColor: '#a08060',
-    features: [
-      'All premium scripts',
-      'No key system',
-      'Ad-free · ready to use',
-      'Priority support',
-      'Early access',
-      'Exclusive updates',
-    ],
-  },
+const FEATURES = [
+  'All premium scripts',
+  'No key system',
+  'Ad-free · ready to use',
+  'Priority support',
+  'Early access to new releases',
+  'Exclusive updates',
 ];
 
 const faqs = [
-  { question: 'How do I get premium?',  answer: 'Choose your plan, complete the payment, and your key is delivered instantly.' },
+  { question: 'How do I get premium?',  answer: 'Pick how long, choose how you want to pay, and your key is delivered as soon as the payment is confirmed.' },
+  { question: 'Is this a subscription?', answer: 'No. Each purchase is a one-time key for the period you pick. Nothing renews automatically; buy a new key when it ends.' },
   { question: "What's included?",       answer: 'All premium scripts, no key system, priority support, early access to new features, and exclusive updates.' },
+  { question: 'Can I pay with crypto?', answer: 'Crypto is coming back soon. Until then, pay with PayPal, or with Robux.' },
   { question: 'Refund Policy',          answer: 'All sales are final. We do not offer refunds, so please make sure you are certain before purchasing.' },
   { question: 'Need help?',             answer: 'Join our Discord server for support or open a ticket for payment assistance.' },
 ];
 
-const annualPlan = {
-  plan: 'annual', title: 'Annual', badge: '2 Months Free', price: 60, currency: '€', period: '/year',
-  billingNote: 'One-time payment · 12 months access', description: 'Pay for 10 months. Get 12.', cardColor: '#a08060',
-  features: ['All premium scripts', 'No key system', 'Priority support', 'Early access', '2 months free', '50 HWID'],
-};
-
 type StockMap = Record<string, Record<string, number>>;
 
-function getStockDisplay(methodStocks: StockMap, tier: string): { text: string; variant: 'in-stock' | 'low-stock' | 'out-of-stock' } | null {
-  const tierStock = methodStocks[tier];
-  if (!tierStock) return null;
-  const total = Object.values(tierStock).reduce((a, b) => a + b, 0);
-  if (total === 0) return { text: 'Out of stock', variant: 'out-of-stock' };
-  return null;
-}
-
-// ── Plan tile ─────────────────────────────────────────────────────────────────
-// The "path to a key" strip is the point of the row: Free costs time (ads + checkpoints),
-// paid plans cost money and skip all of it.
-const KEY_PATH: Record<string, string[]> = {
-  free: ['Watch ads', 'Finish checkpoints', 'Get key'],
-  paid: ['Pay', 'Key ready'],
-};
-
-type TilePlan = {
-  plan: string; title: string; badge?: string; price: string | number; currency: string;
-  period: string; billingNote: string; description: string; features: string[]; originalPrice?: string | number;
-};
-
-function PlanTile({ p, hero, stockText, outOfStock, cta, onClick, onAddToCart, cartQty }: {
-  p: TilePlan; hero?: boolean; stockText?: string; outOfStock?: boolean;
-  cta: string; onClick: () => void;
-  onAddToCart?: () => void; cartQty?: number;
-}) {
-  const isFree = p.plan === 'free';
-  const path = KEY_PATH[isFree ? 'free' : 'paid'];
-  const ink = hero ? C.accent : isFree ? 'rgba(255,255,255,0.55)' : C.accentSoft;
-  const border = hero ? `1.5px solid ${C.accentBdr2}` : '1px solid rgba(255,255,255,0.08)';
-
-  return (
-    <div className="flex flex-col h-full rounded-xl p-6 md:p-7" style={{ backgroundColor: '#0f0f0f', border }}>
-      <div className="flex items-baseline justify-between gap-3 mb-1">
-        <h3 className="text-lg font-bold text-white">{p.title}</h3>
-        {hero ? (
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: C.accent }}>Most popular</span>
-        ) : p.badge ? (
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: 'rgba(255,255,255,0.35)' }}>{p.badge}</span>
-        ) : null}
-      </div>
-      <p className="text-xs mb-6" style={{ color: 'rgba(255,255,255,0.4)' }}>{p.description}</p>
-
-      <div className="mb-1 flex items-end gap-1.5">
-        {p.originalPrice && (
-          <span className="relative mb-2 text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>
-            {p.currency}{p.originalPrice}
-            <span className="absolute inset-y-[45%] left-0 w-full h-px bg-red-500/60 -rotate-6" />
-          </span>
-        )}
-        <span className="font-black text-white" style={{ fontSize: hero ? '4rem' : '3rem', letterSpacing: '-0.04em', lineHeight: 1 }}>
-          {p.currency}{p.price}
-        </span>
-        {p.period && <span className="text-sm mb-1.5" style={{ color: 'rgba(255,255,255,0.35)' }}>{p.period}</span>}
-      </div>
-      <p className="text-xs mb-6" style={{ color: 'rgba(255,255,255,0.28)' }}>{p.billingNote}</p>
-
-      {/* Path to a key */}
-      <div className="mb-6 pt-5" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] mb-3" style={{ color: 'rgba(255,255,255,0.28)' }}>How you get your key</p>
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          {path.map((step, i) => (
-            <li key={step} className="flex items-center gap-2 text-xs" style={{ color: isFree ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.85)' }}>
-              <span className="font-mono text-[10px]" style={{ color: ink }}>{i + 1}</span>
-              {step}
-              {i < path.length - 1 && <span style={{ color: 'rgba(255,255,255,0.2)' }}>→</span>}
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      <ul className={`mb-7 flex-1 grid gap-x-6 gap-y-2.5 ${hero ? 'sm:grid-cols-2' : ''}`}>
-        {p.features.map(f => (
-          <li key={f} className="flex items-center gap-2.5 text-sm" style={{ color: 'rgba(255,255,255,0.65)' }}>
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: ink }} />
-            {f}
-          </li>
-        ))}
-      </ul>
-
-      {stockText && (
-        <p className="mb-3 text-xs text-center" style={{ color: '#f87171' }}>{stockText}</p>
-      )}
-
-      {/* Buy now */}
-      <button
-        onClick={onClick}
-        disabled={outOfStock}
-        className="w-full py-3.5 rounded-lg text-sm font-bold transition-[filter,background-color] duration-150 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2"
-        style={hero
-          ? { backgroundColor: C.accent, color: '#000', outlineColor: C.accent }
-          : { backgroundColor: 'transparent', color: isFree ? 'rgba(255,255,255,0.75)' : C.accentSoft, border: `1px solid ${isFree ? 'rgba(255,255,255,0.15)' : C.accentBdr}`, outlineColor: C.accent }}
-        onMouseEnter={e => { if (!outOfStock) (e.currentTarget as HTMLElement).style.filter = hero ? 'brightness(0.9)' : 'brightness(1.3)'; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.filter = 'none'; }}
-      >
-        {cta}
-      </button>
-
-      {/* Add to cart — only for paid plans */}
-      {onAddToCart && !isFree && (
-        <button
-          onClick={onAddToCart}
-          disabled={outOfStock || (cartQty !== undefined && cartQty >= 5)}
-          className="mt-2 w-full py-2.5 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-          style={cartQty
-            ? { backgroundColor: 'rgba(201,169,122,0.12)', color: C.accent, border: `1px solid ${C.accentBdr}` }
-            : { backgroundColor: 'transparent', color: 'rgba(255,255,255,0.3)', border: '1px solid rgba(255,255,255,0.08)' }}
-        >
-          {cartQty
-            ? <><Check className="w-3.5 h-3.5" /> In Cart ({cartQty}) · Add Another</>
-            : <><ShoppingCart className="w-3.5 h-3.5" /> Add to Cart</>}
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ── Main Content ──────────────────────────────────────────────────────────────
-const PLAN_PRICES: Record<string, number> = {
-  weekly: 3, monthly: 6, annual: 60, annual_weekly: 30, lifetime: 12,
-};
+const METHODS: { id: Method; label: string }[] = [
+  { id: 'paypal', label: 'PayPal' },
+  { id: 'robux',  label: 'Robux' },
+  { id: 'crypto', label: 'Crypto' },
+];
 
 function PremiumContent() {
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [checkout, setCheckout] = useState<{ plan: PremiumPlan; method: Method } | null>(null);
   const { addItem, items } = useCart();
-  const [subscriptionCycle, setSubscriptionCycle] = useState<'monthly' | 'annual'>('monthly');
-
+  const [plan, setPlan] = useState<PremiumPlan>('monthly');
+  const [method, setMethod] = useState<Method>('paypal');
   const [methodStocks, setMethodStocks] = useState<StockMap>({});
+
   useEffect(() => {
     fetch('/api/premium-stock')
       .then(r => r.json())
@@ -226,124 +59,205 @@ function PremiumContent() {
       .catch(() => {});
   }, []);
 
-  const buttonLabels: Record<string, string> = {
-    free:     'Get Free Key',
-    annual:   'Get Annual Access',
-    lifetime: 'Get Lifetime Access',
-    monthly:  'Start Monthly',
-  };
+  const selected = PREMIUM_PLANS[plan];
+  const robuxOk = robuxAvailable(plan);
+  const methodDisabled = (m: Method) => (m === 'robux' && !robuxOk) || (m === 'crypto' && !CRYPTO_ENABLED);
 
+  // Robux needs a Roblox item for the plan: fall back to PayPal when the picked duration has none.
+  const activeMethod: Method = methodDisabled(method) ? 'paypal' : method;
+  const stock = methodStocks[plan]?.[activeMethod === 'crypto' ? 'paypal' : activeMethod];
+  const outOfStock = stock === 0;
+  const inCart = items.find(i => i.tier === plan)?.quantity;
+  // Prices follow the chosen payment method: euros for PayPal and crypto, Robux for Robux.
+  const inRobux = activeMethod === 'robux';
+  const money = (key: PremiumPlan) => inRobux ? `${PREMIUM_PLANS[key].robux.toLocaleString()} R$` : `€${PREMIUM_PLANS[key].price}`;
+  const perMonth = (key: PremiumPlan) => inRobux
+    ? `${Math.round(PREMIUM_PLANS[key].robux / PREMIUM_PLANS[key].months).toLocaleString()} R$ a month`
+    : `€${(PREMIUM_PLANS[key].price / PREMIUM_PLANS[key].months).toFixed(2)} a month`;
+  const buy = () => setCheckout({ plan, method: activeMethod });
+
+  // Coming back from PayPal, Discord login or the crypto payment page: reopen the checkout for that plan.
+  useEffect(() => {
+    const returned = searchParams.get('token') || searchParams.get('crypto_order') || searchParams.get('discord_error')
+      || searchParams.get('canceled') || searchParams.get('checkout');
+    const returnedPlan = searchParams.get('plan');
+    if (returned && isPremiumPlan(returnedPlan)) {
+      setPlan(returnedPlan);
+      setCheckout({ plan: returnedPlan, method: 'paypal' });
+    }
+  }, [searchParams]);
+
+  // Modal: close on Escape and lock page scroll while open.
+  useEffect(() => {
+    if (!checkout) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setCheckout(null); };
+    document.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = previous; };
+  }, [checkout]);
 
   return (
-    <div className="min-h-screen px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 pt-14 pb-28">
-      <div className="space-y-14">
+    <div className={reiyaBody.variable + ' ' + reiyaHeading.variable + ' min-h-screen bg-page font-[family-name:var(--font-reiya-body)] text-[15px] text-white [&_h1]:font-[family-name:var(--font-reiya-heading)] [&_h2]:font-[family-name:var(--font-reiya-heading)] [&_h3]:font-[family-name:var(--font-reiya-heading)]'}>
+      <div className="px-4 pt-14 pb-28 md:pl-24 md:pr-10">
+        <div className="mx-auto max-w-5xl space-y-16">
 
-        {/* ── Hero ── */}
-        <section className="pb-8" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <p className="font-mono text-[10px] uppercase tracking-[0.25em] mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>Seisen Premium</p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <h1 className="font-bold text-white shrink-0" style={{ fontSize: 'clamp(1.4rem, 2.5vw, 1.85rem)', letterSpacing: '-0.03em' }}>
-              Stop wasting time on{' '}
-              <span style={{
-                display: 'inline-block',
-                background: `linear-gradient(120deg, ${C.accent} 0%, ${C.accentSoft} 100%)`,
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
-              }}>key systems.</span>
-            </h1>
-            <div className="w-px h-5 hidden md:block" style={{ backgroundColor: 'rgba(255,255,255,0.1)' }} />
-            <div className="flex items-center gap-1.5 text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>
-              <div className="flex gap-0.5">
-                {[...Array(5)].map((_, i) => (
-                  <svg key={i} className="w-3 h-3" viewBox="0 0 12 12" fill="#facc15">
-                    <path d="M6 0l1.5 4.5H12L8.25 7.25 9.75 12 6 9.25 2.25 12l1.5-4.75L0 4.5h4.5z" />
-                  </svg>
-                ))}
-              </div>
-              4.9 / 5 · 300+ members
+          {/* ── Hero ── */}
+          <section>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-300/80">Seisen Premium</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Stop wasting time <em>on key systems.</em></h1>
+            <p className="mt-3 max-w-xl text-white/60">One key. Every script. Pick how long you need it, pay once, and nothing renews.</p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/45">
+              <span className="flex items-center gap-1.5">
+                <span className="flex gap-0.5">
+                  {[...Array(5)].map((_, i) => (
+                    <svg key={i} className="size-3" viewBox="0 0 12 12" fill="#facc15"><path d="M6 0l1.5 4.5H12L8.25 7.25 9.75 12 6 9.25 2.25 12l1.5-4.75L0 4.5h4.5z" /></svg>
+                  ))}
+                </span>
+                4.9 / 5 · 300+ members
+              </span>
+              <PurchaseCounter />
             </div>
-            <div className="w-px h-4 hidden md:block" style={{ backgroundColor: 'rgba(255,255,255,0.1)' }} />
-            <PurchaseCounter />
-          </div>
-          <p className="text-sm mt-2" style={{ color: 'rgba(255,255,255,0.35)' }}>
-            One purchase. Every script. Instant access — PayPal or Robux.
-          </p>
-        </section>
+          </section>
 
-        {/* ── Pricing Cards ── */}
-        <section>
-          {/* Cards */}
-          <div className="mb-5 flex">
-            <div
-              className="flex rounded-lg p-1"
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.08)',
-              }}
-            >
-              {(['monthly', 'annual'] as const).map(cycle => (
+          {/* ── Plan picker ── */}
+          <section aria-labelledby="premium-pick" className="rounded-2xl border border-white/10 bg-surface p-5 md:p-8">
+            <div className="grid gap-10 md:grid-cols-[1fr_1.05fr]">
+
+              {/* What you get */}
+              <div>
+                <h2 className="text-lg font-semibold">What you get</h2>
+                <ul className="mt-5 grid gap-3.5">
+                  {FEATURES.map(feature => (
+                    <li key={feature} className="flex items-center gap-3 text-sm text-white/80">
+                      <Check size={15} className="shrink-0 text-primary-300" aria-hidden="true" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-8 text-xs leading-relaxed text-white/45">
+                  Just want to try it? <a href="/getkey" className="underline underline-offset-4 hover:text-white">Get a free key</a> with ads and checkpoints.
+                </p>
+              </div>
+
+              {/* Pick how long */}
+              <div>
+                <h2 id="premium-pick" className="text-lg font-semibold">Pick how long</h2>
+                <div role="radiogroup" aria-labelledby="premium-pick" className="mt-5 grid grid-cols-2 gap-2.5">
+                  {PREMIUM_PLAN_ORDER.map(key => {
+                    const p = PREMIUM_PLANS[key];
+                    const active = plan === key;
+                    const off = planDiscount(key);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setPlan(key)}
+                        className={'relative rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 ' +
+                          (active ? 'border-white/70 bg-white/[0.07]' : 'border-white/12 bg-white/[0.02] hover:border-white/35')}
+                      >
+                        {key === 'quarterly' && (
+                          <span className="absolute -top-2.5 right-3 rounded-full bg-accent-400 px-2 py-0.5 text-[10px] font-bold text-black">Best value</span>
+                        )}
+                        <span className="flex items-center justify-between text-xs text-white/70">
+                          {p.label}
+                          {off > 0 && <span className="font-semibold text-emerald-400">-{off}%</span>}
+                        </span>
+                        <span className="mt-1 block text-xl font-bold">{money(key)}</span>
+                        <span className="block text-xs text-white/45">{perMonth(key)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-5 text-sm" aria-live="polite">
+                  <strong>{money(plan)} for {selected.label}.</strong>{' '}
+                  <span className="text-white/55">Nothing renews.</span>
+                </p>
+
                 <button
-                  key={cycle}
-                  onClick={() => setSubscriptionCycle(cycle)}
-                  className="rounded-md px-4 py-2 text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor: subscriptionCycle === cycle ? C.accent : 'transparent',
-                    color: subscriptionCycle === cycle ? '#000' : 'rgba(255,255,255,0.5)',
-                  }}
+                  type="button"
+                  onClick={buy}
+                  disabled={outOfStock}
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary-400 px-5 py-3.5 text-sm font-semibold text-black transition hover:bg-primary-300 disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {cycle === 'monthly' ? 'Monthly' : 'Yearly' }
+                  {outOfStock ? 'Out of stock' : <>Buy {selected.label} key · {money(plan)} <ArrowUpRight size={15} aria-hidden="true" /></>}
                 </button>
+
+                <p className="mt-5 text-xs text-white/50">Pay with</p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {METHODS.map(m => {
+                    const disabled = methodDisabled(m.id);
+                    const active = activeMethod === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={disabled}
+                        aria-pressed={active}
+                        onClick={() => setMethod(m.id)}
+                        title={disabled ? (m.id === 'robux' ? 'Robux is temporarily unavailable' : 'Crypto is temporarily unavailable') : undefined}
+                        className={'rounded-lg border px-2 py-2.5 text-center text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ' +
+                          (active ? 'border-white/70 bg-white/[0.07] text-white' : 'border-white/12 bg-white/[0.02] text-white/70 hover:border-white/35')}
+                      >
+                        {m.label}
+                        {disabled && <span className="mt-0.5 block text-[9px] font-medium uppercase tracking-wide text-white/50">{'Unavailable'}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => addItem(plan, selected.label, selected.price)}
+                  disabled={outOfStock || (inCart !== undefined && inCart >= 5)}
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs text-white/55 underline-offset-4 transition hover:text-white hover:underline disabled:opacity-40"
+                >
+                  {inCart ? <><Check size={13} /> In cart ({inCart}) · add another</> : <><ShoppingCart size={13} /> Add to cart</>}
+                </button>
+
+                <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-relaxed text-white/45">
+                  One-time key. No subscription and no automatic renewal. {inRobux ? 'Robux prices have no VAT.' : 'Euro prices are before VAT; the final price is shown at checkout.'}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* ── FAQ ── */}
+          <section aria-labelledby="premium-faq">
+            <h2 id="premium-faq" className="text-2xl font-semibold tracking-tight">Questions about keys</h2>
+            <div className="mt-6 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+              {faqs.map(faq => (
+                <details key={faq.question} className="group py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-white/90 [&::-webkit-details-marker]:hidden">
+                    {faq.question}
+                    <span className="text-white/40 transition group-open:rotate-45" aria-hidden="true">+</span>
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-white/60">{faq.answer}</p>
+                </details>
               ))}
             </div>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr_1.5fr] gap-4 items-stretch">
-            {(subscriptionCycle === 'annual'
-              ? [freePlan, annualPlan, plans.find(item => item.plan === 'lifetime')!]
-              : [freePlan, ...plans.filter(item => item.plan !== 'lifetime'), plans.find(item => item.plan === 'lifetime')!]
-            ).map((displayPlan) => {
-              const stock = getStockDisplay(methodStocks, displayPlan.plan);
-              const isFree = displayPlan.plan === 'free';
-              return (
-                <PlanTile
-                  key={displayPlan.plan}
-                  p={displayPlan as TilePlan}
-                  hero={displayPlan.plan === 'lifetime'}
-                  stockText={stock?.text}
-                  outOfStock={stock?.variant === 'out-of-stock'}
-                  cta={buttonLabels[displayPlan.plan]}
-                  onClick={() => router.push(isFree ? '/getkey' : `/checkout?plan=${displayPlan.plan}`)}
-                  onAddToCart={isFree ? undefined : () => addItem(displayPlan.plan, displayPlan.title, PLAN_PRICES[displayPlan.plan] ?? (displayPlan.price as number))}
-                  cartQty={items.find(i => i.tier === displayPlan.plan)?.quantity}
-                />
-              );
-            })}
-          </div>
+          </section>
 
-        </section>
-
-        {/* ── FAQ ── */}
-        <section>
-          <div className="flex items-center gap-3 mb-10">
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: 'rgba(255,255,255,0.25)' }}>FAQ</p>
-            <div className="h-px flex-1" style={{ backgroundColor: 'rgba(255,255,255,0.06)' }} />
-          </div>
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-            {faqs.map((faq, index) => (
-              <div key={index} className="flex py-7" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                <div className="flex-1 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-16">
-                  <h3 className="font-semibold text-white text-sm sm:w-44 shrink-0">{faq.question}</h3>
-                  <p className="text-sm leading-relaxed flex-1" style={{ color: 'rgba(255,255,255,0.4)' }}>{faq.answer}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Community Voices ── */}
-        <CommunityVoices />
-
+          <CommunityVoices />
+        </div>
       </div>
+
+      {checkout && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) setCheckout(null); }}>
+          <div role="dialog" aria-modal="true" aria-label="Complete your purchase"
+            className="relative max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-page p-3 pt-10 text-[13px] [&_.mb-3]:mb-2! [&_.p-3]:p-2.5! [&_.p-4]:p-3! [&_.p-5]:p-3.5!">
+            <button type="button" onClick={() => setCheckout(null)} aria-label="Close checkout"
+              className="absolute right-3 top-3 rounded-full p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white">
+              <X size={18} />
+            </button>
+            <CheckoutPanel plan={checkout.plan} method={checkout.method} basePath="/premium" embedded onClose={() => setCheckout(null)} />
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

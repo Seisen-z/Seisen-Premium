@@ -12,9 +12,9 @@ export const themes: Theme[] = [
   {
     id: 'cream',
     name: 'Default Dark',
-    accent: '#c9a97a',
-    accentHover: '#b89060',
-    swatches: ['#c9a97a', '#b89060', '#9a7d58'],
+    accent: '#5eead4',
+    accentHover: '#99f6e4',
+    swatches: ['#5eead4', '#99f6e4', '#2dd4bf'],
   },
   {
     id: 'blue',

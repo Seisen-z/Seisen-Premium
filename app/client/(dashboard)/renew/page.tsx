@@ -125,7 +125,7 @@ function RenewContent() {
 
       <div>
         <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <RefreshCw className="w-6 h-6 text-purple-400" />
+          <RefreshCw className="w-6 h-6 text-amber-400" />
           Renew Monthly Key
         </h1>
         <p className="text-sm text-[#555] mt-1">Extend your existing key by 30 days.</p>
@@ -164,9 +164,9 @@ function RenewContent() {
 
       {/* Processing */}
       {status === 'processing' && (
-        <div className="rounded-xl border border-purple-500/25 bg-purple-500/8 p-4 flex items-center gap-3">
-          <Loader2 className="w-5 h-5 text-purple-400 animate-spin shrink-0" />
-          <p className="text-sm text-purple-300">Processing your renewal…</p>
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/8 p-4 flex items-center gap-3">
+          <Loader2 className="w-5 h-5 text-amber-400 animate-spin shrink-0" />
+          <p className="text-sm text-amber-300">Processing your renewal…</p>
         </div>
       )}
 
@@ -219,7 +219,7 @@ function RenewContent() {
                       <Key className="w-4 h-4" />
                       Key
                     </div>
-                    <code className="text-xs text-purple-400 font-mono">{maskedKey}</code>
+                    <code className="text-xs text-amber-400 font-mono">{maskedKey}</code>
                   </div>
                 )}
               </div>
@@ -228,7 +228,7 @@ function RenewContent() {
 
           {/* Renewal offer card */}
           {isMonthly && !fetching && (
-            <div className="rounded-xl border border-purple-500/25 bg-purple-500/5 p-5 space-y-4">
+            <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-5 space-y-4">
               <h2 className="text-sm font-semibold text-[#888] uppercase tracking-wide">Renewal</h2>
 
               <div className="flex items-start justify-between gap-4">
@@ -238,7 +238,7 @@ function RenewContent() {
                     Extends your existing key — no need to redeem anything new.
                   </p>
                   {expiresAt && (
-                    <p className="text-xs text-purple-400 mt-2">
+                    <p className="text-xs text-amber-400 mt-2">
                       New expiry: {new Date(
                         Math.max(expiresAt.getTime(), Date.now()) + 30 * 86_400_000
                       ).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}

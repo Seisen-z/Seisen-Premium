@@ -101,7 +101,7 @@ function NavPill({ pathname }: { pathname: string }) {
         {/* Sliding pill — container-relative coords, scroll-proof */}
         {pill.ready && (
           <motion.div
-            className="absolute top-1 bottom-1 rounded-full pointer-events-none bg-white"
+            className="absolute top-1 bottom-1 rounded-full pointer-events-none bg-primary-400"
             animate={{ left: pill.left, width: pill.width }}
             transition={{ type: 'spring', stiffness: 400, damping: 32 }}
           />
@@ -163,11 +163,13 @@ export default function Dock() {
         className="fixed top-0 left-0 right-0 z-[2000] h-16 flex items-center px-5 md:px-8 transition-all duration-300"
         style={{
           backgroundColor: 'transparent',
+          
+          borderBottom: '1px solid transparent',
         }}
       >
         {/* ── Left: Logo + Brand ── */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <Logo className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+          <Logo className="w-5 h-5" style={{ color: 'var(--role-ink)' }} />
           <span className="font-semibold text-sm text-white tracking-tight">Seisen</span>
         </Link>
 

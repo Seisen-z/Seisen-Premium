@@ -99,8 +99,8 @@ export default function WorldExecutionMap({
         {/* World vector basemap */}
         <MapGeoJSON
           data={WORLD_GEOJSON}
-          fillPaint={{ 'fill-color': 'rgba(255, 255, 255, 0.04)' }}
-          linePaint={{ 'line-color': 'rgba(201, 169, 122, 0.3)', 'line-width': 0.6 }}
+          fillPaint={{ 'fill-color': 'rgba(255,255,255, 0.04)' }}
+          linePaint={{ 'line-color': 'rgba(94,234,212, 0.3)', 'line-width': 0.6 }}
         />
 
         {/* Interactive Map Markers */}
@@ -117,7 +117,7 @@ export default function WorldExecutionMap({
               latitude={info.coords[1]}
             >
               <MarkerContent>
-                <div className="group relative flex items-center justify-center h-7 w-7 rounded-full bg-[#c9a97a] border-2 border-white/90 shadow-[0_0_14px_rgba(201,169,122,0.6)] transition-transform duration-200 hover:scale-125 cursor-pointer">
+                <div className="group relative flex items-center justify-center h-7 w-7 rounded-full bg-[#5eead4] border-2 border-white/90 shadow-[0_0_14px_rgba(94,234,212,0.6)] transition-transform duration-200 hover:scale-125 cursor-pointer">
                   <span className="text-[10px] font-bold text-black select-none tracking-tight">
                     {displayStr}
                   </span>
@@ -133,7 +133,7 @@ export default function WorldExecutionMap({
               <MarkerPopup closeButton>
                 <div className="p-1 space-y-1 font-sans text-left">
                   <p className="font-semibold text-sm text-white">{info.name}</p>
-                  <p className="text-xs font-medium" style={{ color: '#c9a97a' }}>
+                  <p className="text-xs font-medium" style={{ color: '#5eead4' }}>
                     {item.count.toLocaleString()} execution{item.count !== 1 ? 's' : ''}
                   </p>
                 </div>

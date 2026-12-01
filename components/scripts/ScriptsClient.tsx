@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Copy, Check, Crown, Code, X, ChevronRight, ArrowRight } from 'lucide-react';
-import Button from '@/components/ui/Button';
+import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 import { copyToClipboard } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -25,6 +25,8 @@ interface Script {
 interface ScriptsClientProps {
   initialScripts: Script[];
   lastUpdated?: string | null;
+  initialQuery?: string;
+  initialFilter?: 'all' | 'free' | 'premium';
 }
 
 const LOADER = `loadstring(game:HttpGet("https://api.junkie-development.de/api/v1/luascripts/public/8ac2e97282ac0718aeeb3bb3856a2821d71dc9e57553690ab508ebdb0d1569da/download"))()`;
@@ -36,9 +38,9 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsClientProps) {
-  const [searchQuery, setSearchQuery]   = useState('');
-  const [filter, setFilter]             = useState<'all' | 'free' | 'premium'>('all');
+export default function ScriptsClient({ initialScripts, lastUpdated, initialQuery = '', initialFilter = 'all' }: ScriptsClientProps) {
+  const [searchQuery, setSearchQuery]   = useState(initialQuery);
+  const [filter, setFilter]             = useState<'all' | 'free' | 'premium'>(initialFilter);
   const [copiedId, setCopiedId]         = useState<string | null>(null);
   const [thumbnails, setThumbnails]     = useState<Record<string, string>>({});
   const [selected, setSelected]         = useState<Script | null>(null);
@@ -121,23 +123,27 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
   const isPremiumOnly = (s: Script) => s.type === 'Premium' && s.displayType !== 'Free & Premium';
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(100vh - 3.5rem)' }}>
+    <div className={reiyaBody.variable + ' ' + reiyaHeading.variable + ' flex flex-col bg-page font-[family-name:var(--font-reiya-body)] text-white [&_h1]:font-[family-name:var(--font-reiya-heading)] [&_h2]:font-[family-name:var(--font-reiya-heading)]'} style={{ height: 'calc(100vh - 3.5rem)' }}>
 
       {/* ── Premium upgrade banner ── */}
       {counts.premium > 0 && filter !== 'premium' && (
-        <div className="shrink-0 px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-2.5 flex items-center justify-between gap-4" style={{ backgroundColor: 'rgba(201,169,122,0.05)', borderBottom: '1px solid rgba(201,169,122,0.12)' }}>
+        <div className="shrink-0 px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-2.5 flex items-center justify-between gap-4" style={{ backgroundColor: 'rgba(45,212,191,0.05)', borderBottom: '1px solid rgba(45,212,191,0.12)' }}>
           <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>
-            <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{counts.premium} premium scripts</span> are locked — upgrade to access everything with no key system.
+            <span style={{ color: '#a9b0f2', fontWeight: 600 }}>{counts.premium} premium scripts</span> are locked — upgrade to access everything with no key system.
           </p>
-          <Link href="/premium" className="shrink-0 flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--accent)' }}>
+          <Link href="/premium" className="shrink-0 flex items-center gap-1.5 rounded-full bg-primary-400 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-black transition hover:bg-primary-300">
             Go Premium <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}
 
       {/* ── Top bar — never scrolls ── */}
-      <div className="shrink-0 px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-3 z-[500]" style={{ backgroundColor: 'var(--bg-primary)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="shrink-0 px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-3 z-[500]" style={{ backgroundColor: 'var(--role-page)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <div className="shrink-0 pr-2">
+            <h1 className="text-lg font-semibold tracking-tight leading-none">Scripts</h1>
+            <p className="mt-1 text-[11px] text-white/45">{counts.all} scripts · tested before release</p>
+          </div>
 
           {/* Search */}
           <div className="relative flex-1 w-full">
@@ -147,8 +153,8 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
               placeholder="Search scripts…"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-9 py-2 rounded-lg text-sm bg-transparent text-white placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
-              style={{ backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+              className="w-full pl-9 pr-9 py-2.5 rounded-full text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/30 transition-colors"
+              style={{ backgroundColor: 'var(--role-surface)', border: '1px solid rgba(255,255,255,0.1)' }}
             />
             {searchQuery && (
               <button
@@ -164,19 +170,19 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
 
           <div className="flex items-center gap-3 shrink-0">
             {/* Filter pills */}
-            <div className="flex items-center gap-1 p-1 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}>
+            <div className="flex items-center gap-1 p-1 rounded-full" style={{ backgroundColor: 'var(--role-surface)', border: '1px solid rgba(255,255,255,0.1)' }}>
               {(['all', 'free', 'premium'] as const).map(f => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className="relative px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors duration-150"
-                  style={{ color: filter === f ? 'white' : 'var(--text-muted)' }}
+                  className="relative px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors duration-150"
+                  style={{ color: filter === f ? '#000' : 'rgba(255,255,255,0.6)' }}
                 >
                   {filter === f && (
                     <motion.span
                       layoutId="scripts-filter-pill"
-                      className="absolute inset-0 rounded-md"
-                      style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}
+                      className="absolute inset-0 rounded-full"
+                      style={{ backgroundColor: 'var(--primary-400)' }}
                       transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                     />
                   )}
@@ -227,15 +233,15 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
                         setSelected(isSelected ? null : script);
                       }
                     }}
-                    className="group relative rounded-xl overflow-hidden cursor-pointer transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    className="group relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
                     style={{
                       aspectRatio: '3/4',
-                      backgroundColor: 'rgba(255,255,255,0.03)',
+                      backgroundColor: 'var(--role-surface)',
                       border: isSelected
-                        ? '1px solid var(--accent)'
+                        ? '1px solid rgba(255,255,255,0.6)'
                         : discontinued
                         ? '1px solid rgba(239,68,68,0.3)'
-                        : '1px solid rgba(255,255,255,0.07)',
+                          : '1px solid rgba(255,255,255,0.1)',
                       opacity: selected && !isSelected ? 0.45 : 1,
                       transform: isSelected ? 'scale(1.02)' : undefined,
                     }}
@@ -270,7 +276,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
                         </span>
                       )}
                       {premium && !discontinued && (
-                        <span className="ml-auto flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md" style={{ backgroundColor: 'rgba(var(--accent-rgb),0.2)', color: 'var(--accent)' }}>
+                        <span className="ml-auto flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md" style={{ backgroundColor: 'rgba(100,113,224,0.2)', color: '#6471e0' }}>
                           <Crown className="w-2.5 h-2.5" /> Pro
                         </span>
                       )}
@@ -282,7 +288,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
                       <div className="flex items-center gap-1.5 mb-1">
                         <span
                           className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: discontinued ? '#ef4444' : 'var(--accent)' }}
+                          style={{ backgroundColor: discontinued ? '#ef4444' : '#5eead4' }}
                         />
                         <span className="text-xs font-semibold text-white leading-tight truncate">{script.name}</span>
                       </div>
@@ -313,7 +319,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
               {(searchQuery || filter !== 'all') && (
                 <button
                   onClick={() => { setSearchQuery(''); setFilter('all'); }}
-                  className="text-xs font-medium accent-text hover:underline"
+                  className="text-xs font-medium text-primary-300 hover:underline"
                 >
                   Clear search & filters
                 </button>
@@ -342,7 +348,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
               initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               className="fixed top-0 right-0 h-screen z-[3000] w-full max-w-sm flex flex-col overflow-hidden"
-              style={{ backgroundColor: 'var(--bg-secondary)', borderLeft: '1px solid rgba(255,255,255,0.07)' }}
+              style={{ backgroundColor: 'var(--role-surface)', borderLeft: '1px solid rgba(255,255,255,0.1)' }}
             >
               {/* Thumbnail */}
               <div className="relative w-full aspect-video shrink-0">
@@ -358,7 +364,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
                     <Code className="w-12 h-12" style={{ color: 'rgba(255,255,255,0.1)' }} />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-secondary)] via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent" />
                 {/* Close button — top of panel, no nav conflict */}
                 <button
                   onClick={() => setSelected(null)}
@@ -379,14 +385,14 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
                       className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
                       style={selected.status === 'Discontinued'
                         ? { backgroundColor: 'rgba(239,68,68,0.15)', color: '#f87171' }
-                        : { backgroundColor: 'rgba(var(--accent-rgb),0.12)', color: 'var(--accent)' }
+                        : { backgroundColor: 'rgba(100,113,224,0.14)', color: '#a9b0f2' }
                       }
                     >
                       {selected.status}
                     </span>
                     <span
                       className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                      style={{ backgroundColor: 'rgba(var(--accent-rgb),0.12)', color: 'var(--accent)' }}
+                      style={{ backgroundColor: 'rgba(100,113,224,0.14)', color: '#a9b0f2' }}
                     >
                       {selected.displayType || selected.type}
                     </span>
@@ -405,7 +411,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
                     <ul className="space-y-2">
                       {selected.features.map((f, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                          <ChevronRight className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
+                          <ChevronRight className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'rgba(255,255,255,0.5)' }} />
                           {f}
                         </li>
                       ))}
@@ -416,22 +422,20 @@ export default function ScriptsClient({ initialScripts, lastUpdated }: ScriptsCl
                 {/* Action */}
                 {selected.status !== 'Discontinued' ? (
                   isPremiumOnly(selected) ? (
-                    <Link href="/premium">
-                      <Button className="w-full justify-center">
-                        <Crown className="w-4 h-4" /> Get Premium Access
-                      </Button>
+                    <Link href="/premium" className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-400 px-5 py-3 text-sm font-semibold text-black transition hover:bg-primary-300">
+                      <Crown className="w-4 h-4" /> Get Premium Access
                     </Link>
                   ) : (
-                    <Button
-                      className="w-full justify-center"
-                      variant={copiedId === selected.id ? 'primary' : 'outline'}
+                    <button
+                      type="button"
+                      className={'flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition ' + (copiedId === selected.id ? 'bg-primary-300 text-black' : 'bg-primary-400 text-black hover:bg-primary-300')}
                       onClick={e => handleCopy(e, selected)}
                     >
                       {copiedId === selected.id
                         ? <><Check className="w-4 h-4" /> Copied!</>
                         : <><Copy className="w-4 h-4" /> Copy Loader Script</>
                       }
-                    </Button>
+                    </button>
                   )
                 ) : (
                   <div

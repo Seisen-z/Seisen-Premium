@@ -55,7 +55,7 @@ export default function DashboardMostValuable({ accounts, game: filter, avatarOf
   return <section className={`${card} p-5`} aria-label="Most Valuable across all connected accounts">
     <h3 className="text-sm font-semibold text-ts-fg">Most Valuable</h3>
     <p className="mb-4 mt-1 text-xs text-ts-fg/40">{filter === 'all' ? 'The top 2 items of every game across all connected accounts.' : `${shown[0]?.title}, ${shown[0]?.note}, across all connected accounts.`}</p>
-    {rows.length ? <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">{rows.map(({ account, stack, index, info, value, game }) => <div key={`${game.key}:${account.account.roblox_id}:${stack.k}:${index}`} className="rounded-lg border border-ts-fg/[0.06] bg-ts-fg/[0.02] p-3 text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${info?.rarity_color ?? '#7458f5'}22, transparent 70%)` }}>
+    {rows.length ? <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">{rows.map(({ account, stack, index, info, value, game }) => <div key={`${game.key}:${account.account.roblox_id}:${stack.k}:${index}`} className="rounded-lg border border-ts-fg/[0.06] bg-ts-fg/[0.02] p-3 text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${info?.rarity_color ?? '#2dd4bf'}22, transparent 70%)` }}>
       <Img src={info?.stored} backup={info?.image} className="mx-auto h-14 w-14 object-contain" fallback={<Gem size={22} className="text-ts-fg/25" />} />
       <p className="mt-2 truncate text-xs font-medium text-ts-fg" title={info?.name ?? stack.k}>{info?.name ?? stack.k.split(':')[1]}</p>
       {game.key === 'ps'

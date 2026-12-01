@@ -17,7 +17,7 @@ const ROBUX_TO_USD = 0.0035;
 
 const TIER_COLORS: Record<string, string> = {
   weekly: '#60a5fa',
-  monthly: '#a78bfa',
+  monthly: '#6471e0',
   lifetime: '#34d399',
 };
 
@@ -98,7 +98,7 @@ export default function InsightsOverview({ payments }: { payments: Payment[] }) 
           color="text-blue-400"
         />
         <StatTile label="Total Orders" value={totalOrders.toLocaleString()} icon={Package} color="text-white" />
-        <StatTile label="Avg Order Value" value={fmtUSD(avgOrder)} icon={Users} color="text-violet-400" />
+        <StatTile label="Avg Order Value" value={fmtUSD(avgOrder)} icon={Users} color="text-amber-400" />
       </div>
 
       {/* Revenue trend */}

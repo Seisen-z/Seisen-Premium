@@ -1,80 +1,57 @@
 'use client';
 
-import { useState } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 
 const FAQS = [
   {
     q: 'Is Seisen free to use?',
-    a: 'Yes — free scripts are accessible to everyone with no sign-up. Just complete the quick key system and you\'re in. Premium removes the key system entirely.',
+    a: 'Yes. Free scripts are accessible to everyone with no sign-up. Just complete the quick key system and you are in. Premium removes the key system entirely.',
   },
   {
     q: 'What does Premium include?',
-    a: 'Full access to every script (free and premium), no key system ever, priority support, and early access to new releases. Available monthly or lifetime.',
+    a: 'Full access to every script (free and premium), no key system ever, priority support, and early access to new releases. Available as 1, 3, 6 or 12-month keys.',
   },
   {
     q: 'How does the key system work?',
-    a: 'Complete the checkpoint links on the Get Key page. Once done, you receive a key valid for 24 hours. Premium members skip this entirely.',
+    a: 'Complete the checkpoint links on the Get Key page. Once done, you receive a key that lasts from 1 hour up to 48 hours. Premium members skip this entirely.',
   },
   {
     q: 'What payment methods are accepted?',
-    a: 'We accept PayPal and Robux. All methods process instantly and keys are delivered automatically.',
+    a: 'We accept PayPal and Robux, with crypto coming soon. Keys are delivered automatically once the payment is confirmed.',
   },
   {
     q: 'Is it safe to use Seisen scripts?',
-    a: 'Every script is tested and verified before release. We recommend using an alt account as with any third-party script.',
+    a: 'Every script is tested and verified before release. We recommend using an alt account, as with any third-party script.',
   },
 ];
 
 export default function HomeFAQ() {
-  const [open, setOpen] = useState<number | null>(0);
-
   return (
-    <section className="px-6 md:px-14 py-24 max-w-6xl mx-auto">
-      <div className="max-w-2xl mx-auto text-center mb-14">
-        <p className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--accent)' }}>FAQ</p>
-        <h2 className="font-bold text-white mb-3" style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', letterSpacing: '-0.02em' }}>
-          Frequently Asked Questions
-        </h2>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Have more questions?{' '}
-          <Link href="/faq" className="underline underline-offset-2 hover:text-white transition-colors" style={{ color: 'var(--text-secondary)' }}>
-            Visit the full FAQ
-          </Link>{' '}
-          or{' '}
-          <Link href="/client/support" className="underline underline-offset-2 hover:text-white transition-colors" style={{ color: 'var(--text-secondary)' }}>
-            contact support
-          </Link>.
-        </p>
-      </div>
-
-      <div className="max-w-2xl mx-auto space-y-2">
-        {FAQS.map((item, i) => (
-          <div
-            key={i}
-            className="rounded-2xl overflow-hidden transition-all"
-            style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
-          >
-            <button
-              onClick={() => setOpen(open === i ? null : i)}
-              className="w-full flex items-center justify-between px-6 py-4 text-left gap-4"
-            >
-              <span className="text-sm font-semibold text-white">{item.q}</span>
-              <span className="shrink-0 w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                {open === i
-                  ? <Minus className="w-3.5 h-3.5 text-white" />
-                  : <Plus className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
-                }
-              </span>
-            </button>
-            {open === i && (
-              <div className="px-6 pb-5">
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>{item.a}</p>
-              </div>
-            )}
+    <section aria-labelledby="home-faq" className="px-4 py-20 md:py-28">
+      <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[1.4fr_1fr] md:items-center">
+        <div>
+          <h2 id="home-faq" className="text-2xl font-semibold tracking-tight md:text-3xl">Frequently asked questions</h2>
+          <div className="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            {FAQS.map(({ q, a }, i) => (
+              <details key={q} className="group py-4" open={i === 0}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-white/90 [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <ChevronDown size={16} className="shrink-0 text-white/50 transition group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-white/60">{a}</p>
+              </details>
+            ))}
           </div>
-        ))}
+          <p className="mt-6 text-sm text-white/55">
+            Have more questions? <Link href="/faq" className="underline underline-offset-4 hover:text-white">Visit the full FAQ</Link> or{' '}
+            <Link href="/client/support" className="underline underline-offset-4 hover:text-white">contact support</Link>.
+          </p>
+        </div>
+        <div aria-hidden="true" className="relative hidden aspect-square overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#164e63,#0f172a_55%,#134e4a)] md:grid md:place-items-center">
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(115deg,transparent_0,transparent_46px,rgba(255,255,255,0.06)_46px,rgba(255,255,255,0.06)_92px)]" />
+          <span className="relative text-[9rem] leading-none font-bold text-white/15">?</span>
+        </div>
       </div>
     </section>
   );

@@ -23,14 +23,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [currentTheme, setCurrentTheme] = useState<Theme>(themes[0]);
 
   useEffect(() => {
-    const savedThemeId = localStorage.getItem('seisen-theme');
-    if (savedThemeId) {
-      const theme = getThemeById(savedThemeId) ?? themes[0];
-      setCurrentTheme(theme);
-      applyTheme(theme);
-    } else {
-      applyTheme(currentTheme);
-    }
+    // The theme picker was removed: everyone gets the default theme, whatever an old visit saved.
+    applyTheme(themes[0]);
   }, []);
 
   const setTheme = (themeId: string) => {

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { REIYA_PLANS, REIYA_TERMS_VERSION, type ReiyaPlan } from '@/lib/reiya-purchase';
+import { REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_TERMS_VERSION, type ReiyaPayMethod, type ReiyaPlan } from '@/lib/reiya-purchase';
 
 const plans = ['pro', 'business'] as const;
 const FEATURES: Record<ReiyaPlan, string[]> = {
@@ -28,9 +28,14 @@ interface Props {
   cancelled: boolean;
   /** Plan preselected from the link (e.g. the desktop app's Get Pro / Get Business button). */
   initialPlan?: ReiyaPlan;
+  /** Robux and crypto purchases (one-time, no renewal) are available. */
+  prepaidEnabled: boolean;
+  cryptoEnabled: boolean;
+  /** Robux price and Roblox item link per plan; null until configured. */
+  robux: Record<ReiyaPlan, { price: number; url: string } | null>;
 }
 
-export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, cancelled, initialPlan }: Props) {
+export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, cancelled, initialPlan, prepaidEnabled, cryptoEnabled, robux }: Props) {
   const [plan, setPlan] = useState<ReiyaPlan>(initialPlan ?? 'business');
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState<'checkout' | 'receipt' | null>(null);
@@ -38,6 +43,21 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
   const [receipt, setReceipt] = useState<{ key: string; emailed: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const selected = REIYA_PLANS[plan];
+  const [method, setMethod] = useState<ReiyaPayMethod>('paypal');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [robuxStarted, setRobuxStarted] = useState(false);
+  const [robuxMessage, setRobuxMessage] = useState('');
+  const [robuxState, setRobuxState] = useState('');
+  const robuxOption = robux[plan];
+  const methods: { id: ReiyaPayMethod; label: string; available: boolean; note?: string }[] = [
+    { id: 'paypal', label: 'PayPal', available: checkoutEnabled },
+    { id: 'robux', label: 'Robux', available: prepaidEnabled && robuxOption !== null, note: prepaidEnabled ? 'Not set up' : undefined },
+    { id: 'crypto', label: 'Crypto', available: cryptoEnabled, note: 'Unavailable' },
+  ];
+  const activeMethod: ReiyaPayMethod = methods.find(m => m.id === method)?.available ? method : 'paypal';
+  const prepaid = activeMethod !== 'paypal';
+  const consentBody = { plan, accepted, termsVersion: REIYA_TERMS_VERSION };
 
   async function checkout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,6 +69,45 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
       window.location.assign(result.approvalUrl);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not start checkout.');
+      setBusy(null);
+    }
+  }
+
+  async function payWithCrypto(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accepted || busy) return;
+    setBusy('checkout');
+    setError('');
+    try {
+      const result = await request<{ invoiceUrl: string }>('crypto', { ...consentBody, email });
+      window.location.assign(result.invoiceUrl);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not start crypto checkout.');
+      setBusy(null);
+    }
+  }
+
+  async function robuxStep(action: 'start' | 'check' | 'claim') {
+    if (busy) return;
+    setBusy('checkout');
+    setError('');
+    try {
+      const result = await request<{ state?: string; message?: string; key?: string; emailed?: boolean }>('robux', {
+        ...consentBody, action, username: username.trim(), email,
+      });
+      if (action === 'claim' && result.key) {
+        setReceipt({ key: result.key, emailed: Boolean(result.emailed) });
+        return;
+      }
+      if (action === 'start') setRobuxStarted(result.state !== 'private');
+      setRobuxMessage(result.message
+        || (result.state === 'not_owned' ? 'Buy the item on Roblox, then press Verify.' : result.state === 'claimable' ? 'Purchase found. Accept the terms and press Get my key.' : ''));
+      if (result.state === 'claimable') setRobuxMessage('Purchase found. Accept the terms and press Get my key.');
+      if (action === 'check' && result.state) setRobuxState(result.state);
+      if (action === 'start' && result.state) setRobuxState(result.state);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not check your purchase.');
+    } finally {
       setBusy(null);
     }
   }
@@ -70,7 +129,7 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
     <div className="min-w-0 space-y-5">
       {sandbox && <p role="status" className="text-sm font-semibold text-amber-200">PayPal Sandbox checkout</p>}
 
-      {purchaseId ? (
+      {purchaseId || receipt ? (
         <div className="space-y-4 rounded-2xl border border-white/10 bg-black/20 p-4">
           <h3 className="text-lg font-semibold text-white">Your Premium key</h3>
           {receipt ? (
@@ -82,11 +141,11 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
                 try { await navigator.clipboard.writeText(receipt.key); setCopied(true); }
                 catch { setError('Select and copy the key manually.'); }
               }}>{copied ? 'Copied' : 'Copy key'}</button>
-              {receipt.emailed && <p className="text-sm text-white/70">A copy was sent to your PayPal email.</p>}
+              {receipt.emailed && <p className="text-sm text-white/70">A copy was sent to your email.</p>}
             </>
           ) : (
             <>
-              <p className="text-sm text-white/70">Once PayPal confirms the first payment, you can retrieve your activation key here.</p>
+              <p className="text-sm text-white/70">Once your payment is confirmed, you can retrieve your activation key here. Crypto payments can take a few minutes.</p>
               <button type="button" className={primaryButton} disabled={busy !== null} onClick={showReceipt}>
                 {busy === 'receipt' ? 'Checking payment…' : 'Get my activation key'}
               </button>
@@ -94,7 +153,7 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
           )}
         </div>
       ) : (
-        <form className="space-y-4" onSubmit={checkout}>
+        <form className="space-y-4" onSubmit={activeMethod === 'crypto' ? payWithCrypto : checkout}>
           {cancelled && <p role="status" className="text-sm text-white/75">You returned from PayPal checkout. Select a plan to start again.</p>}
           <fieldset className="grid gap-2 sm:grid-cols-2" disabled={busy !== null}>
             <legend className="mb-2 text-sm font-medium text-white">Choose a plan · Free includes 10 accounts</legend>
@@ -104,7 +163,7 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
                 (plan === value ? 'border-white/60 bg-white/10' : 'border-white/15 bg-white/[0.03] hover:border-white/40')
               }>
                 <input type="radio" name="plan" value={value} checked={plan === value} className="mt-1 size-4 shrink-0 self-start accent-white"
-                  onChange={() => { setPlan(value); setAccepted(false); }} />
+                  onChange={() => { setPlan(value); setAccepted(false); setRobuxStarted(false); setRobuxState(''); setRobuxMessage(''); }} />
                 <span className="min-w-0">
                   <strong className="flex items-center gap-2">
                     {REIYA_PLANS[value].label}
@@ -118,24 +177,96 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
               </label>
             ))}
           </fieldset>
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-white">Pay with</p>
+            <div className="grid grid-cols-3 gap-2">
+              {methods.map(m => (
+                <button key={m.id} type="button" disabled={!m.available || busy !== null} aria-pressed={activeMethod === m.id}
+                  onClick={() => { setMethod(m.id); setError(''); }}
+                  title={!m.available ? (m.note ?? 'Unavailable') : undefined}
+                  className={'rounded-lg border px-2 py-2.5 text-center text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ' +
+                    (activeMethod === m.id ? 'border-white/60 bg-white/10 text-white' : 'border-white/15 bg-white/[0.03] text-white/70 hover:border-white/40')}>
+                  {m.label}
+                  {!m.available && <span className="mt-0.5 block text-[9px] font-medium uppercase tracking-wide text-white/50">{m.note ?? 'Unavailable'}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="space-y-3 rounded-xl border border-white/10 bg-black/25 p-4">
             <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm text-white/75" aria-live="polite">
-              Recurring charge <strong className="text-base text-white">€{selected.amount} every {selected.period}</strong>
+              {prepaid ? 'One-time purchase' : 'Recurring charge'}
+              <strong className="text-base text-white">
+                {activeMethod === 'robux' && robuxOption
+                  ? robuxOption.price.toLocaleString() + ' R$ for ' + REIYA_PREPAID_TERM_DAYS + ' days'
+                  : prepaid ? '€' + selected.amount + ' for ' + REIYA_PREPAID_TERM_DAYS + ' days' : '€' + selected.amount + ' every ' + selected.period}
+              </strong>
             </p>
+            {prepaid && <p className="text-xs text-white/55">Pay once for {REIYA_PREPAID_TERM_DAYS} days. It does not renew. Buy a new key when it ends.</p>}
+
+            {activeMethod === 'robux' && robuxOption && (
+              <div className="space-y-2">
+                <label className="block text-sm text-white/80">Roblox username
+                  <input value={username} onChange={event => { setUsername(event.target.value); setRobuxStarted(false); setRobuxState(''); }}
+                    maxLength={20} autoComplete="off" disabled={busy !== null}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
+                </label>
+                {!robuxStarted ? (
+                  <button type="button" className={primaryButton + ' w-full'} disabled={busy !== null || !/^[A-Za-z0-9_]{3,20}$/.test(username.trim())}
+                    onClick={() => robuxStep('start')}>Continue</button>
+                ) : (
+                  <div className="space-y-2">
+                    <a href={robuxOption.url} target="_blank" rel="noopener noreferrer"
+                      className="inline-block text-sm font-semibold text-white underline underline-offset-4">1. Buy the item on Roblox ({robuxOption.price.toLocaleString()} R$)</a>
+                    <button type="button" className={primaryButton + ' w-full'} disabled={busy !== null} onClick={() => robuxStep('check')}>2. Verify my purchase</button>
+                  </div>
+                )}
+                {robuxMessage && <p role="status" className="text-sm text-white/75">{robuxMessage}</p>}
+              </div>
+            )}
+
+            {(activeMethod !== 'robux') && prepaid && (
+              <label className="block text-sm text-white/80">Email (optional, to receive a copy of your key)
+                <input type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
+              </label>
+            )}
+            {activeMethod === 'robux' && robuxState === 'claimable' && (
+              <label className="block text-sm text-white/80">Email (optional, to receive a copy of your key)
+                <input type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
+              </label>
+            )}
+
             <label className="flex items-start gap-3 text-sm leading-relaxed text-white/80">
               <input type="checkbox" required className="mt-1 size-4 shrink-0 accent-white" checked={accepted}
-                disabled={!checkoutEnabled || busy !== null} onChange={event => setAccepted(event.target.checked)} />
+                disabled={(prepaid ? !prepaidEnabled : !checkoutEnabled) || busy !== null} onChange={event => setAccepted(event.target.checked)} />
               <span>
                 I agree to the <a href="/reiya/policies#terms" target="_blank" rel="noopener noreferrer" className="underline">Terms</a> and{' '}
                 <a href="/reiya/policies#refunds" target="_blank" rel="noopener noreferrer" className="underline">Refund &amp; Cancellation Policy</a>.
-                I authorize €{selected.amount} each {selected.period} until I cancel in PayPal.
+                {prepaid
+                  ? ' This is a one-time ' + REIYA_PREPAID_TERM_DAYS + '-day purchase that does not renew, and I understand Robux and crypto payments are final.'
+                  : ' I authorize €' + selected.amount + ' each ' + selected.period + ' until I cancel in PayPal.'}
               </span>
             </label>
-            <button className={primaryButton + ' w-full'} disabled={!checkoutEnabled || !accepted || busy !== null}
-              aria-describedby={!checkoutEnabled ? 'reiya-checkout-availability' : undefined}>
-              {busy === 'checkout' ? 'Opening PayPal…' : 'Continue with PayPal'}
-            </button>
-            {!checkoutEnabled && (
+
+            {activeMethod === 'paypal' && (
+              <button className={primaryButton + ' w-full'} disabled={!checkoutEnabled || !accepted || busy !== null}
+                aria-describedby={!checkoutEnabled ? 'reiya-checkout-availability' : undefined}>
+                {busy === 'checkout' ? 'Opening PayPal…' : 'Continue with PayPal'}
+              </button>
+            )}
+            {activeMethod === 'crypto' && (
+              <button className={primaryButton + ' w-full'} disabled={!accepted || busy !== null}>
+                {busy === 'checkout' ? 'Opening payment page…' : 'Pay €' + selected.amount + ' with crypto'}
+              </button>
+            )}
+            {activeMethod === 'robux' && (
+              <button type="button" className={primaryButton + ' w-full'} disabled={!accepted || robuxState !== 'claimable' || busy !== null}
+                onClick={() => robuxStep('claim')}>
+                {busy === 'checkout' ? 'Working…' : 'Get my key'}
+              </button>
+            )}
+            {activeMethod === 'paypal' && !checkoutEnabled && (
               <p id="reiya-checkout-availability" role="status" className="text-sm text-white/75">
                 PayPal checkout is currently unavailable on Seisen.
               </p>

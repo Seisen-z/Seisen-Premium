@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import { downloadPath, latestReiyaRelease } from '@/lib/server/reiya-release';
 import { REIYA_PLANS, REIYA_PURCHASE_ID, isReiyaPlan } from '@/lib/reiya-purchase';
-import { reiyaBillingMode, reiyaCheckoutEnabled } from '@/lib/server/reiya-purchase';
+import { reiyaBillingMode, reiyaCheckoutEnabled, reiyaPrepaidEnabled } from '@/lib/server/reiya-purchase';
+import { reiyaCryptoEnabled, reiyaRobuxItem } from '@/lib/server/reiya-prepaid';
 import ReiyaCheckout from './ReiyaCheckout';
 import FeatureCycle from './_components/FeatureCycle';
 import Logo3D from './_components/Logo3D';
@@ -65,7 +66,7 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
             <Image src="/reiya-logo.png" alt="" width={14} height={14} /> Reiya Account Manager {release ? 'v' + release.version : ''}
           </span>
           <h1 className="mt-4 text-3xl leading-[1.1] font-bold tracking-tight md:text-[2.4rem]">
-            Every Roblox account.<br className="hidden sm:block" /> One launcher.
+            Every Roblox account.<br className="hidden sm:block" /> <em>One launcher.</em>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-white/65">
             Reiya lets you save, organize and launch all your Roblox accounts at once, track your playtime and keep everything backed up, from one Windows app.
@@ -181,7 +182,7 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
       {/* ── New in 1.2.4 ────────────────────────────────────── */}
       <section className="relative px-4 py-20 md:py-28">
         <div aria-hidden="true" className="absolute top-24 left-0 hidden w-[calc((100vw_-_64rem)/2_-_1.5rem)] flex-col gap-2 xl:flex">
-          {['#2dd4bf', '#22d3ee', '#38bdf8', '#818cf8', '#a78bfa'].map(c => <span key={c} className="h-2 rounded-r-full" style={{ background: c }} />)}
+          {['#2dd4bf', '#22d3ee', '#38bdf8', '#a9b0f2', '#6471e0'].map(c => <span key={c} className="h-2 rounded-r-full" style={{ background: c }} />)}
         </div>
         <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:gap-14">
           <div className="md:sticky md:top-28 md:self-start">
@@ -331,6 +332,12 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
               purchaseId={purchaseId}
               cancelled={query.cancelled === '1'}
               initialPlan={initialPlan}
+              prepaidEnabled={reiyaPrepaidEnabled()}
+              cryptoEnabled={reiyaCryptoEnabled()}
+              robux={{
+                pro: robuxOption('pro'),
+                business: robuxOption('business'),
+              }}
             />
           </div>
         </div>
@@ -396,6 +403,12 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
       </section>
     </div>
   );
+}
+
+/** The Robux price and Roblox item link for a plan, or null while the owner has not configured it. */
+function robuxOption(plan: 'pro' | 'business') {
+  const item = reiyaRobuxItem(plan);
+  return item ? { price: item.price, url: 'https://www.roblox.com/catalog/' + item.itemId } : null;
 }
 
 function Bento({ title, text, className = '', highlight = false, children }: {

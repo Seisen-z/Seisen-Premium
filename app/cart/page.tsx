@@ -140,7 +140,7 @@ function CartContent() {
         <h1 className="text-xl font-bold text-white">Your cart is empty</h1>
         <p className="text-sm text-[#555]">Add a plan from the premium page to get started.</p>
         <Link href="/premium" className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-lg text-sm font-semibold"
-          style={{ backgroundColor: 'rgba(201,169,122,0.15)', color: '#c9a97a', border: '1px solid rgba(201,169,122,0.25)' }}>
+          style={{ backgroundColor: 'rgba(94,234,212,0.15)', color: '#5eead4', border: '1px solid rgba(94,234,212,0.25)' }}>
           <ArrowLeft className="w-4 h-4" />
           View Plans
         </Link>
@@ -155,7 +155,7 @@ function CartContent() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <ShoppingCart className="w-6 h-6" style={{ color: '#c9a97a' }} />
+            <ShoppingCart className="w-6 h-6" style={{ color: '#5eead4' }} />
             Cart
             <span className="text-base font-normal text-[#555]">({count} item{count !== 1 ? 's' : ''})</span>
           </h1>
@@ -176,7 +176,7 @@ function CartContent() {
       {/* Processing */}
       {status === 'processing' && (
         <div className="rounded-xl border border-[#1a1a1a] bg-[#0e0e0e] p-4 flex items-center gap-3">
-          <Loader2 className="w-5 h-5 animate-spin shrink-0" style={{ color: '#c9a97a' }} />
+          <Loader2 className="w-5 h-5 animate-spin shrink-0" style={{ color: '#5eead4' }} />
           <p className="text-sm text-[#888]">Processing your order…</p>
         </div>
       )}
@@ -209,7 +209,7 @@ function CartContent() {
             </div>
 
             {/* Line total */}
-            <p className="w-16 text-right font-bold" style={{ color: '#c9a97a' }}>
+            <p className="w-16 text-right font-bold" style={{ color: '#5eead4' }}>
               €{(item.price * item.quantity).toFixed(2)}
             </p>
 
@@ -235,14 +235,14 @@ function CartContent() {
         </div>
         <div className="pt-3 border-t border-[#1a1a1a] flex justify-between items-center">
           <span className="text-sm font-semibold text-white">Total</span>
-          <span className="text-2xl font-black" style={{ color: '#c9a97a' }}>€{total.toFixed(2)}</span>
+          <span className="text-2xl font-black" style={{ color: '#5eead4' }}>€{total.toFixed(2)}</span>
         </div>
 
         <button
           onClick={handleCheckout}
           disabled={busy || items.length === 0}
           className="mt-2 w-full py-3.5 rounded-lg text-sm font-bold transition-[filter,opacity] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: '#c9a97a', color: '#000' }}
+          style={{ backgroundColor: '#5eead4', color: '#000' }}
           onMouseEnter={e => { if (!busy) (e.currentTarget as HTMLElement).style.filter = 'brightness(0.9)'; }}
           onMouseLeave={e => { (e.currentTarget as HTMLElement).style.filter = 'none'; }}
         >

@@ -16,6 +16,8 @@ export interface JunkieResponse {
 const VALIDITY_MINUTES: Record<string, number | null> = {
   weekly:        10080,   // 168 h
   monthly:       43200,   // 720 h
+  quarterly:     129600,  // 2160 h
+  semiannual:    259200,  // 4320 h
   annual:        525600,  // 8760 h
   annual_weekly: 525600,
   lifetime:      null,    // never expires

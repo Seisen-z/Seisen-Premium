@@ -9,13 +9,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', children, style, ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 select-none hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]';
+      'inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 select-none hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]';
 
     const variantStyles: Record<string, CSSProperties> = {
       primary: {
-        backgroundColor: 'var(--accent)',
+        backgroundColor: 'white',
         color: '#000',
-        border: '1px solid var(--accent)',
+        border: '1px solid #fff',
       },
       secondary: {
         backgroundColor: 'rgba(255,255,255,0.05)',
@@ -35,7 +35,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const hoverMap: Record<string, string> = {
-      primary:   'hover:brightness-110',
+      primary:   'hover:bg-white/85',
       secondary: 'hover:bg-white/10 hover:text-white hover:border-white/15',
       outline:   'hover:border-[var(--accent)] hover:text-[var(--accent)]',
       ghost:     'hover:text-[var(--text-secondary)]',

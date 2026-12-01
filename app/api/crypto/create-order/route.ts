@@ -1,0 +1,61 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { randomBytes } from 'crypto';
+import { VatCalculator } from '@/lib/server/vat';
+import { TicketDatabase } from '@/lib/server/db';
+import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
+import { CRYPTO_PRICING, createInvoice, nowPaymentsConfigured } from '@/lib/server/nowpayments';
+
+export async function POST(req: NextRequest) {
+  try {
+    const limitResult = rateLimit(`crypto:create-order:${getClientIp(req)}`, 8, 60_000);
+    if (!limitResult.allowed) return rateLimitResponse(limitResult);
+
+    // Temporary switch: payments already in flight still complete through the webhook.
+    if (process.env.NEXT_PUBLIC_CRYPTO_ENABLED !== 'true' || !nowPaymentsConfigured()) {
+      return NextResponse.json({ error: 'Crypto payments are not available right now.' }, { status: 503 });
+    }
+
+    // Discord login is required, same as PayPal checkout.
+    let discord: { id?: string; tag?: string; email?: string | null; avatar?: string } | null = null;
+    try {
+      const raw = req.cookies.get('discord_session')?.value;
+      if (raw) discord = JSON.parse(Buffer.from(raw.includes('%') ? decodeURIComponent(raw) : raw, 'base64').toString('utf-8'));
+    } catch { /* handled below */ }
+    if (!discord?.id) {
+      return NextResponse.json({ error: 'Discord login is required before starting crypto checkout.' }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const tier = String(body.tier || '');
+    if (!CRYPTO_PRICING[tier]) return NextResponse.json({ error: 'Invalid tier' }, { status: 400 });
+    const quantity = Math.max(1, Math.min(10, parseInt(String(body.quantity || '1'), 10) || 1));
+
+    // Crypto shares the PayPal key pool.
+    const stock = (await new TicketDatabase().getPaymentMethodStocks())[tier]?.paypal ?? 0;
+    if (stock < quantity) {
+      return NextResponse.json({ error: `Not enough stock. Only ${stock} left for this plan.` }, { status: 409 });
+    }
+
+    const base = CRYPTO_PRICING[tier] * quantity;
+    const tax = VatCalculator.calculateTax(base, VatCalculator.getCountryFromRequest(req));
+
+    const orderId = 'NP-' + randomBytes(16).toString('hex');
+    const origin = req.nextUrl.origin;
+    const { invoiceUrl } = await createInvoice({
+      amount: tax.totalAmount,
+      orderId,
+      meta: {
+        t: tier, q: quantity, d: discord.id, g: discord.tag, a: discord.avatar, e: discord.email || undefined,
+      },
+      description: 'Seisen Hub Premium',
+      callbackUrl: origin + '/api/crypto/webhook',
+      successUrl: `${origin}/premium?plan=${tier}&crypto_order=${orderId}`,
+      cancelUrl: `${origin}/premium?plan=${tier}&canceled=true`,
+    });
+
+    return NextResponse.json({ invoiceUrl, orderId });
+  } catch (error: any) {
+    console.error('Crypto create-order error:', error);
+    return NextResponse.json({ error: error.message || 'Failed to create crypto order' }, { status: 500 });
+  }
+}

@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 import { button, card } from './ui';
 import type { Settings } from './settings';
 
-const pill = (on: boolean) => `rounded-lg px-3 py-1.5 text-sm transition-colors ${on ? 'bg-ts-accent font-medium text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`;
+const pill = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm transition-colors ${on ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`;
 
 function Row({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (

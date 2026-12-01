@@ -1,12 +1,14 @@
+import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER, robuxItemId } from '@/lib/premium-plans';
+
 // Catalog items (clothing) that grant a key when owned.
 export const ROBLOX_PRODUCTS: Record<string, number> = {
-    lifetime: 16906166414, // Seisen Hub Perm    — 2600 Robux
-    monthly: 16902308978   // Seisen Hub Monthly — 1900 Robux
+    ...Object.fromEntries(
+        PREMIUM_PLAN_ORDER.filter(plan => robuxItemId(plan) !== null).map(plan => [plan, robuxItemId(plan) as number]),
+    ),
 };
 
 export const ROBUX_PRICES: Record<string, number> = {
-    lifetime: 2600,
-    monthly: 1900
+    ...Object.fromEntries(PREMIUM_PLAN_ORDER.map(plan => [plan, PREMIUM_PLANS[plan].robux])),
 };
 
 // The group that publishes the items. Its owner and staff always "own" the
@@ -268,7 +270,7 @@ export class RobloxIntegration {
             }
 
             // Fallback: Check tiers in order of priority (Best Tier Mode)
-            const tiers = ['lifetime', 'monthly'];
+            const tiers = ['annual', 'semiannual', 'quarterly', 'monthly'];
             let lastError: string | null = null;
             
             for (const tier of tiers) {
@@ -318,6 +320,6 @@ export class RobloxIntegration {
                 return key;
             }
         }
-        return 'lifetime';
+        return 'monthly';
     }
 }

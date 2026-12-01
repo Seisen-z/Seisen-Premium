@@ -3,7 +3,7 @@ import 'server-only';
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { EmailService } from './email';
 import {
-  REIYA_PLANS, REIYA_PURCHASE_ID, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan,
+  REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_PURCHASE_ID, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan,
 } from '@/lib/reiya-purchase';
 
 export const REIYA_SITE_ORIGIN = 'https://seisen.store';
@@ -90,7 +90,7 @@ function wrappingKey() {
   return Buffer.from(env('REIYA_PREMIUM_WRAPPING_KEY'), 'hex');
 }
 
-function seal(value: string, context: string): string {
+export function seal(value: string, context: string): string {
   const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', wrappingKey(), nonce);
   cipher.setAAD(Buffer.from(context));
@@ -313,12 +313,15 @@ export async function createReiyaPurchase(value: unknown, ip: string, origin: st
   return { purchaseId, claim, approvalUrl };
 }
 
-interface Order {
+export interface Order {
   id: string;
   plan: ReiyaPlan;
   created_at: string;
   claim_hash: string;
   paypal_subscription_id: string | null;
+  payment_provider?: string | null;
+  term_days?: number | null;
+  payer_email?: string | null;
   refunded_at: string | null;
   revoked_at: string | null;
   key_ciphertext: string | null;
@@ -359,24 +362,31 @@ export function canEmailReiyaKey(): boolean {
   return reiyaBillingMode() === 'live' && Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL);
 }
 
-export async function sendReiyaKey(email: string, orderId: string, plan: string, key: string): Promise<boolean> {
+export async function sendReiyaKey(email: string, orderId: string, plan: string, key: string, prepaid = false): Promise<boolean> {
   const text = [
     'Purchase: ' + orderId, 'Plan: ' + (isReiyaPlan(plan) ? REIYA_PLANS[plan].label : plan), 'Premium key: ' + key, '',
     'Keep this key private. In Reiya, open Premium, paste your key, and select Activate.',
-    'Manage or cancel recurring payments in PayPal. Find your purchases at https://seisen.store/client/dashboard.',
+    prepaid
+      ? 'This is a one-time purchase and does not renew. Buy a new key when it ends. Find your purchases at https://seisen.store/client/dashboard.'
+      : 'Manage or cancel recurring payments in PayPal. Find your purchases at https://seisen.store/client/dashboard.',
   ].join('\n');
   return new EmailService().sendReiyaPremiumKey(email, text);
 }
 
+export function isPrepaid(order: Order): boolean {
+  return Boolean(order.payment_provider && order.payment_provider !== 'paypal');
+}
+
 async function emailPurchase(order: Order, email: string | null, key: string): Promise<boolean> {
   if (order.email_delivery_status === 'sent') return true;
-  if (!email || !canEmailReiyaKey()) return false;
+  const canEmail = isPrepaid(order) ? Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL) : canEmailReiyaKey();
+  if (!email || !canEmail) return false;
   const path = 'seisen_reiya_orders?id=eq.' + order.id;
   const claimed = await database<Order[]>(path + '&email_delivery_status=is.null', 'PATCH', { email_delivery_status: 'sending' });
   if (!claimed.length) return false;
   let sent = false;
   try {
-    sent = await sendReiyaKey(email, order.id, order.plan, key);
+    sent = await sendReiyaKey(email, order.id, order.plan, key, isPrepaid(order));
   } finally {
     await database(path, 'PATCH', { email_delivery_status: sent ? 'sent' : 'failed' }).catch(() => {});
   }
@@ -398,10 +408,45 @@ export async function claimReiyaPurchase(id: string, claim: string | undefined, 
   if (!Number.isFinite(created) || Date.now() - created > CLAIM_TTL_SECONDS * 1000) {
     throw new ReiyaPurchaseError(410, 'This receipt has expired. Recover your key in My Reiya Premium.');
   }
-  const { order: fulfilled, email, key } = await fulfillPaidOrder(order);
+  const { order: fulfilled, email, key } = isPrepaid(order) ? await prepaidReceipt(order) : await fulfillPaidOrder(order);
   await database(path, 'PATCH', { delivered_at: new Date().toISOString() });
   const emailed = await emailPurchase(fulfilled, email, key).catch(() => false);
   return { key, emailed };
+}
+
+/** Robux and crypto orders are fulfilled when payment is confirmed; the receipt only reveals the key. */
+async function prepaidReceipt(order: Order) {
+  if (order.revoked_at) throw new ReiyaPurchaseError(409, 'This purchase is inactive.');
+  if (order.refunded_at) throw new ReiyaPurchaseError(409, 'This purchase has been refunded.');
+  if (!order.key_ciphertext) throw new ReiyaPurchaseError(409, 'Your payment has not been confirmed yet. This can take a few minutes; try again shortly.');
+  return { order, email: order.payer_email ?? null, key: unseal(order.key_ciphertext, 'delivery:' + order.id) };
+}
+
+/** Issues the key for a paid Robux or crypto order and starts its fixed term. Safe to call more than once. */
+export async function fulfillPrepaidOrder(order: Order) {
+  const path = 'seisen_reiya_orders?id=eq.' + order.id;
+  if (order.revoked_at) throw new ReiyaPurchaseError(409, 'This purchase is inactive.');
+  if (order.refunded_at) throw new ReiyaPurchaseError(409, 'This purchase has been refunded.');
+  if (!isPrepaid(order) || !isReiyaPlan(order.plan)) throw new ReiyaPurchaseError(503, 'Could not read this Reiya plan.');
+  const expires = new Date(Date.now() + (order.term_days ?? REIYA_PREPAID_TERM_DAYS) * 86400000).toISOString();
+  const proposedKey = 'REIYA-P-' + randomBytes(32).toString('hex').toUpperCase();
+  await database('rpc/seisen_reiya_fulfill_prepaid', 'POST', {
+    p_order: order.id, p_key_hash: digest('license', proposedKey),
+    p_key_cipher: seal(proposedKey, 'delivery:' + order.id), p_cloud_cipher: seal(randomBytes(32).toString('base64'), 'cloud'),
+    p_expires: expires,
+  });
+  const [fulfilled] = await database<Order[]>(path + '&select=*');
+  if (!fulfilled || fulfilled.refunded_at || fulfilled.revoked_at || !fulfilled.key_ciphertext) {
+    throw new ReiyaPurchaseError(409, 'The activation key is unavailable for this purchase.');
+  }
+  const key = unseal(fulfilled.key_ciphertext, 'delivery:' + order.id);
+  const emailed = await emailPurchase(fulfilled, fulfilled.payer_email ?? null, key).catch(() => false);
+  return { order: fulfilled, key, emailed };
+}
+
+/** Robux and crypto checkout does not need PayPal; it only needs the Reiya database and key secrets. */
+export function reiyaPrepaidEnabled(): boolean {
+  return reiyaStorageConfigured() && process.env.REIYA_PREMIUM_CHECKOUT_ENABLED !== 'false';
 }
 
 async function fulfillPaidOrder(order: Order) {

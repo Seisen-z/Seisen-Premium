@@ -9,7 +9,7 @@ import { RefreshCw, Zap, Wrench, Settings, Megaphone } from 'lucide-react';
 
 const WorldExecutionMap = dynamic(() => import('@/components/WorldExecutionMap'), { ssr: false });
 
-const ACCENT = '#c9a97a';
+const ACCENT = '#5eead4';
 
 const card = cn(
   'group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 lg:p-7',
@@ -26,10 +26,10 @@ const TAG_ICONS: Record<string, React.ElementType> = {
   'Announcement': Megaphone,
 };
 const TAG_COLORS: Record<string, string> = {
-  'Update':       '#c9a97a',
+  'Update':       '#5eead4',
   'New Script':   '#6ee7b7',
   'Patch':        '#fbbf24',
-  'Maintenance':  '#a78bfa',
+  'Maintenance':  '#6471e0',
   'Announcement': '#60a5fa',
 };
 
@@ -597,7 +597,7 @@ export default function HomeBento({
                       className={cn(
                         'px-2.5 py-1 rounded-md text-[11px] font-semibold capitalize transition-all duration-200',
                         hubFilter === tab
-                          ? 'bg-[#c9a97a] text-black shadow-sm font-bold'
+                          ? 'bg-[#5eead4] text-black shadow-sm font-bold'
                           : 'text-white/60 hover:text-white hover:bg-white/5'
                       )}
                     >
@@ -609,7 +609,7 @@ export default function HomeBento({
                 {/* Live Badge */}
                 <div
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold"
-                  style={{ backgroundColor: 'rgba(201,169,122,0.1)', color: ACCENT, border: `1px solid rgba(201,169,122,0.2)` }}
+                  style={{ backgroundColor: 'rgba(94,234,212,0.1)', color: ACCENT, border: `1px solid rgba(94,234,212,0.2)` }}
                 >
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -650,10 +650,10 @@ export default function HomeBento({
                           {item.name}
                         </span>
                         <div className="text-[11px] space-y-0.5" style={{ color: 'rgba(255,255,255,0.7)' }}>
-                          <p className="font-semibold text-[#c9a97a]">
+                          <p className="font-semibold text-[#5eead4]">
                             {item.count.toLocaleString()} run{item.count !== 1 ? 's' : ''}
                           </p>
-                          <p className="text-[10px] capitalize" style={{ color: item.type === 'premium' ? '#a78bfa' : '#6ee7b7' }}>
+                          <p className="text-[10px] capitalize" style={{ color: item.type === 'premium' ? '#6471e0' : '#6ee7b7' }}>
                             {item.type}
                           </p>
                         </div>
@@ -667,11 +667,11 @@ export default function HomeBento({
                         backgroundColor: isHovered
                           ? '#e5ca9e'
                           : !isLiveData
-                          ? 'rgba(201,169,122,0.12)'
+                          ? 'rgba(94,234,212,0.12)'
                           : item.type === 'premium'
-                          ? (i % 2 === 0 ? '#a78bfa' : 'rgba(167,139,250,0.4)')
-                          : (i % 2 === 0 ? ACCENT : 'rgba(201,169,122,0.35)'),
-                        boxShadow: isHovered && isLiveData ? '0 0 16px rgba(201,169,122,0.6)' : 'none',
+                          ? (i % 2 === 0 ? '#6471e0' : 'rgba(100,113,224,0.4)')
+                          : (i % 2 === 0 ? ACCENT : 'rgba(94,234,212,0.35)'),
+                        boxShadow: isHovered && isLiveData ? '0 0 16px rgba(94,234,212,0.6)' : 'none',
                       }}
                       animate={{ height: `${isLiveData ? item.heightPct : item.heightPct * 0.3}%` }}
                       transition={{ type: 'spring', stiffness: 300, damping: 25 }}
@@ -692,10 +692,10 @@ export default function HomeBento({
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 {hubStats.workingCount} Working
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-accent-500/10 text-accent-300 border border-accent-500/20">
                 {hubStats.freeCount} Free
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-300 border border-purple-500/20">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-accent-500/10 text-accent-300 border border-accent-500/20">
                 {hubStats.premiumCount} Premium
               </span>
             </div>
@@ -834,7 +834,7 @@ export default function HomeBento({
             animate={hov === 4 ? { opacity: 1 } : { opacity: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-24 rounded-[100%] blur-3xl" style={{ backgroundColor: 'rgba(201,169,122,0.15)' }} />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-24 rounded-[100%] blur-3xl" style={{ backgroundColor: 'rgba(94,234,212,0.15)' }} />
           </motion.div>
 
           {/* Stats bar above map */}

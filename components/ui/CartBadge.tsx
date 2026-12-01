@@ -13,9 +13,9 @@ export default function CartBadge() {
       href="/cart"
       className="fixed bottom-24 right-5 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95"
       style={{
-        backgroundColor: '#c9a97a',
+        backgroundColor: '#5eead4',
         color: '#000',
-        boxShadow: '0 4px 24px rgba(201,169,122,0.35)',
+        boxShadow: '0 4px 24px rgba(94,234,212,0.35)',
       }}
     >
       <ShoppingCart className="w-4 h-4" />

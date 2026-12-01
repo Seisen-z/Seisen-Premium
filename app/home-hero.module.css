@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   min-height: max(720px, calc(100svh - var(--nav-height, 56px)));
-  background: #080808;
+  background: #0e0f10;
 }
 .art { position: absolute; inset: 0; z-index: -2; }
 .image { object-fit: cover; object-position: 63% center; }
@@ -14,7 +14,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(90deg, #080808 0%, rgba(8,8,8,.98) 25%, rgba(8,8,8,.91) 40%, rgba(8,8,8,.50) 52%, rgba(8,8,8,.08) 69%, transparent 82%);
+  background: linear-gradient(90deg, #0e0f10 0%, rgba(8,8,8,.98) 25%, rgba(8,8,8,.91) 40%, rgba(8,8,8,.50) 52%, rgba(8,8,8,.08) 69%, transparent 82%);
 }
 .content {
   position: relative;
@@ -43,7 +43,7 @@
   .content { order: 1; width: 100%; padding: 56px 32px 12px; }
   .content h1 { max-width: 700px; font-size: clamp(2.6rem, 7vw, 4.25rem) !important; }
   .art { position: relative; order: 2; z-index: 0; height: clamp(280px, 56vw, 540px); }
-  .art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg,#080808 0%,rgba(8,8,8,.5) 10%,transparent 33%); }
+  .art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg,#0e0f10 0%,rgba(8,8,8,.5) 10%,transparent 33%); }
   .image { object-position: right center; }
   .shade { display: none; }
   .badge { top: auto; bottom: 20px; right: auto; left: 24px; z-index: 1; }

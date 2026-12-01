@@ -28,11 +28,12 @@ export function computeVersionNumber(indexFromOldest: number): string {
 
 // ── Tag config ───────────────────────────────────────────────────────────────
 const TAG_STYLES: Record<string, { bg: string; text: string; border: string; dot: string }> = {
-  'Update':       { bg: 'rgba(201,169,122,0.12)', text: '#c9a97a', border: 'rgba(201,169,122,0.3)', dot: '#c9a97a' },
-  'New Script':   { bg: 'rgba(110,231,183,0.12)', text: '#6ee7b7', border: 'rgba(110,231,183,0.3)', dot: '#6ee7b7' },
-  'Patch':        { bg: 'rgba(251,191,36,0.12)',  text: '#fbbf24', border: 'rgba(251,191,36,0.3)',  dot: '#fbbf24' },
-  'Maintenance':  { bg: 'rgba(167,139,250,0.12)', text: '#a78bfa', border: 'rgba(167,139,250,0.3)', dot: '#a78bfa' },
-  'Announcement': { bg: 'rgba(96,165,250,0.12)',  text: '#60a5fa', border: 'rgba(96,165,250,0.3)',  dot: '#60a5fa' },
+  // primary = our own updates, secondary = maintenance, semantic = status: success new, warning fixes, info news
+  'Update':       { bg: 'rgba(100,113,224,0.14)', text: '#a9b0f2', border: 'rgba(100,113,224,0.3)', dot: '#6471e0' },
+  'New Script':   { bg: 'rgba(var(--success-rgb),0.12)', text: 'var(--success)', border: 'rgba(var(--success-rgb),0.3)', dot: 'var(--success)' },
+  'Patch':        { bg: 'rgba(var(--warning-rgb),0.12)', text: 'var(--warning)', border: 'rgba(var(--warning-rgb),0.3)', dot: 'var(--warning)' },
+  'Maintenance':  { bg: 'rgba(100,113,224,0.12)', text: 'var(--accent-coral)', border: 'rgba(100,113,224,0.3)', dot: 'var(--accent-coral)' },
+  'Announcement': { bg: 'rgba(var(--info-rgb),0.12)',    text: 'var(--info)',    border: 'rgba(var(--info-rgb),0.3)',    dot: 'var(--info)' },
 };
 const TAG_ICONS: Record<string, React.ElementType> = {
   'All':          LayoutGrid,
@@ -101,7 +102,7 @@ function FormatContent({ text }: { text: string }) {
           const content = line.replace(/^[>•\-]+\s*/, '');
           return (
             <div key={i} className="flex items-start gap-2 pl-1">
-              <span className="shrink-0 mt-0.5 text-xs font-semibold" style={{ color: '#c9a97a' }}>&gt; •</span>
+              <span className="shrink-0 mt-0.5 text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.45)' }}>&gt; •</span>
               <span className="text-white/85 leading-relaxed">{renderInline(content)}</span>
             </div>
           );
@@ -118,7 +119,7 @@ function renderInline(text: string): React.ReactNode {
   const parts = text.split(urlRegex);
   return parts.map((part, i) =>
     urlRegex.test(part)
-      ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 break-all font-medium" style={{ color: '#c9a97a' }} onClick={e => e.stopPropagation()}>{part.length > 40 ? part.slice(0, 40) + '…' : part}</a>
+      ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 break-all font-medium" style={{ color: '#5eead4' }} onClick={e => e.stopPropagation()}>{part.length > 40 ? part.slice(0, 40) + '…' : part}</a>
       : part
   );
 }
@@ -152,9 +153,9 @@ function FilterDropdown({ label, value, items, onChange }: {
         onClick={() => setOpen(p => !p)}
         className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all duration-150 cursor-pointer shadow-sm"
         style={{
-          backgroundColor: value !== 'All' ? 'rgba(201,169,122,0.12)' : 'rgba(255,255,255,0.04)',
-          color: value !== 'All' ? '#c9a97a' : 'rgba(255,255,255,0.7)',
-          borderColor: value !== 'All' ? 'rgba(201,169,122,0.3)' : 'rgba(255,255,255,0.1)',
+          backgroundColor: value !== 'All' ? 'rgba(45,212,191,0.12)' : 'var(--role-surface)',
+          color: value !== 'All' ? '#5eead4' : 'rgba(255,255,255,0.7)',
+          borderColor: value !== 'All' ? 'rgba(45,212,191,0.3)' : 'rgba(255,255,255,0.1)',
         }}
       >
         {active?.dot && <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: active.dot }} />}
@@ -171,7 +172,7 @@ function FilterDropdown({ label, value, items, onChange }: {
             transition={{ type: 'spring', bounce: 0.25, duration: 0.35 }}
             style={{
               position: 'absolute', right: 0, top: 'calc(100% + 8px)', zIndex: 50,
-              backgroundColor: '#111', border: '1.5px solid rgba(255,255,255,0.12)',
+              backgroundColor: 'var(--role-surface)', border: '1px solid rgba(255,255,255,0.12)',
               borderRadius: 16, boxShadow: '0 16px 40px rgba(0,0,0,0.75)',
               padding: 6, minWidth: 190,
             }}
@@ -195,16 +196,16 @@ function FilterDropdown({ label, value, items, onChange }: {
                   <div className="flex items-center gap-3">
                     {Icon && <Icon className="h-3.5 w-3.5" style={{ color: selected && item.color ? item.color : 'rgba(255,255,255,0.4)' }} />}
                     {!Icon && item.dot && <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: item.dot }} />}
-                    <span className="text-sm font-semibold" style={{ color: selected && item.color ? item.color : selected ? '#c9a97a' : 'rgba(255,255,255,0.75)' }}>
+                    <span className="text-sm font-semibold" style={{ color: selected && item.color ? item.color : selected ? '#5eead4' : 'rgba(255,255,255,0.75)' }}>
                       {item.label}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>{item.count}</span>
                     <motion.div
-                      animate={{ backgroundColor: selected ? (item.dot ?? '#c9a97a') : 'rgba(0,0,0,0)' }}
+                      animate={{ backgroundColor: selected ? (item.dot ?? '#5eead4') : 'rgba(0,0,0,0)' }}
                       className="flex h-5 w-5 items-center justify-center rounded-full shrink-0"
-                      style={{ border: `2.5px solid ${selected ? (item.dot ?? '#c9a97a') : 'rgba(255,255,255,0.2)'}` }}
+                      style={{ border: `2.5px solid ${selected ? (item.dot ?? '#5eead4') : 'rgba(255,255,255,0.2)'}` }}
                     >
                       <motion.div animate={{ scale: selected ? 1 : 0, opacity: selected ? 1 : 0 }} transition={{ type: 'spring', stiffness: 520, damping: 30 }}>
                         <Check className="h-2.5 w-2.5 text-black" strokeWidth={3} />
@@ -233,17 +234,15 @@ function UpdateCard({ update, computedVersion }: { update: Update; computedVersi
     <div
       className="relative overflow-hidden transition-all duration-200 rounded-2xl w-full"
       style={{
-        backgroundColor: 'rgba(255,255,255,0.025)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderTop: '2px solid #c9a97a',
-        boxShadow: '0 4px 24px rgba(0,0,0,0.4)',
+        backgroundColor: 'var(--role-surface)',
+        border: '1px solid rgba(255,255,255,0.1)',
       }}
     >
       {/* Optional Hero Image */}
       {update.image_url && (
         <div className="relative h-44 w-full overflow-hidden">
           <img src={update.image_url} alt={update.title} className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d0d] via-black/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-surface via-black/30 to-transparent" />
           {update.game_name && (
             <span className="absolute bottom-3 left-4 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/80 text-white/90 border border-white/10 backdrop-blur-sm">
               {update.game_name}
@@ -266,7 +265,7 @@ function UpdateCard({ update, computedVersion }: { update: Update; computedVersi
 
             <span
               className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold tracking-tight"
-              style={{ backgroundColor: 'rgba(201,169,122,0.12)', color: '#c9a97a', border: '1px solid rgba(201,169,122,0.25)' }}
+              style={{ backgroundColor: 'rgba(100,113,224,0.14)', color: '#a9b0f2', border: '1px solid rgba(100,113,224,0.3)' }}
             >
               {displayVersion}
             </span>
@@ -284,7 +283,7 @@ function UpdateCard({ update, computedVersion }: { update: Update; computedVersi
               {update.title}
             </h2>
             {update.game_name && !update.image_url && (
-              <p className="mt-1 text-xs font-bold uppercase tracking-wider" style={{ color: '#c9a97a' }}>
+              <p className="mt-1 text-xs font-bold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.55)' }}>
                 {update.game_name}
               </p>
             )}
@@ -329,12 +328,7 @@ function UpdateCard({ update, computedVersion }: { update: Update; computedVersi
           </span>
           <button
             onClick={() => setOpen(p => !p)}
-            className="flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-md transition-all cursor-pointer hover:bg-white/10"
-            style={{
-              backgroundColor: open ? 'rgba(201,169,122,0.15)' : 'rgba(255,255,255,0.04)',
-              color: open ? '#c9a97a' : 'rgba(255,255,255,0.7)',
-              border: `1px solid ${open ? 'rgba(201,169,122,0.3)' : 'rgba(255,255,255,0.1)'}`,
-            }}
+            className={'flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ' + (open ? 'border border-white/15 bg-white/[0.04] text-white/75 hover:border-white/35' : 'bg-primary-400 text-black hover:bg-primary-300')}
           >
             <span>{open ? 'Collapse ↑' : 'Read Full Update ↓'}</span>
           </button>
@@ -349,7 +343,7 @@ export default function UpdatesGrid({ updates }: { updates: Update[] }) {
   const [activeGame, setActiveGame] = useState('All');
   const [activeTag, setActiveTag] = useState('All');
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'feed' | 'grid'>('feed');
+  const [viewMode, setViewMode] = useState<'feed' | 'grid'>('grid');
 
   // Pre-calculate version numbers per game for updates ordered chronologically
   const updatesWithVersions = useMemo(() => {
@@ -443,13 +437,13 @@ export default function UpdatesGrid({ updates }: { updates: Update[] }) {
             placeholder="Search updates & patches..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 rounded-full text-xs text-white outline-none transition-all"
+            className="w-full pl-9 pr-8 py-2.5 rounded-full text-xs text-white outline-none transition-all"
             style={{
-              backgroundColor: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              caretColor: '#c9a97a',
+              backgroundColor: 'var(--role-surface)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              caretColor: '#5eead4',
             }}
-            onFocus={e => (e.currentTarget.style.borderColor = 'rgba(201,169,122,0.4)')}
+            onFocus={e => (e.currentTarget.style.borderColor = 'rgba(45,212,191,0.4)')}
             onBlur={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)')}
           />
           {search && (
@@ -469,11 +463,11 @@ export default function UpdatesGrid({ updates }: { updates: Update[] }) {
           <FilterDropdown label="All Types" value={activeTag} items={tagItems} onChange={setActiveTag} />
 
           {/* View mode toggle (Feed vs Grid) */}
-          <div className="flex items-center gap-1 rounded-full p-1 bg-white/[0.04] border border-white/10">
+          <div className="flex items-center gap-1 rounded-full p-1 bg-surface border border-white/10">
             <button
               onClick={() => setViewMode('feed')}
               className={`p-1.5 rounded-full transition-colors ${
-                viewMode === 'feed' ? 'bg-[#c9a97a] text-black font-bold' : 'text-white/50 hover:text-white'
+                viewMode === 'feed' ? 'bg-primary-400 text-black font-bold' : 'text-white/50 hover:text-white'
               }`}
               title="Feed View"
             >
@@ -482,7 +476,7 @@ export default function UpdatesGrid({ updates }: { updates: Update[] }) {
             <button
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-full transition-colors ${
-                viewMode === 'grid' ? 'bg-[#c9a97a] text-black font-bold' : 'text-white/50 hover:text-white'
+                viewMode === 'grid' ? 'bg-primary-400 text-black font-bold' : 'text-white/50 hover:text-white'
               }`}
               title="Grid View"
             >
@@ -504,7 +498,7 @@ export default function UpdatesGrid({ updates }: { updates: Update[] }) {
       {filtered.length === 0 ? (
         <div
           className="flex flex-col items-center justify-center py-24 rounded-2xl"
-          style={{ border: '1px solid rgba(255,255,255,0.06)', backgroundColor: 'rgba(255,255,255,0.015)' }}
+          style={{ border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'var(--role-surface)' }}
         >
           <p className="text-xl mb-2 font-bold" style={{ color: 'rgba(255,255,255,0.25)' }}>
             No updates found

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { RobloxIntegration, ROBUX_PRICES } from '@/lib/server/roblox';
+import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER, isPremiumPlan, robuxAvailable } from '@/lib/premium-plans';
 import { createJunkieFromEnv } from '@/lib/server/junkie';
 import { TicketDatabase } from '@/lib/server/db';
 import { sendDiscordWebhook } from '@/lib/server/discord';
@@ -16,7 +17,10 @@ const robloxIntegration = new RobloxIntegration();
 const db = new TicketDatabase();
 const junkieSystem = createJunkieFromEnv();
 
-const VALIDITY_HOURS: Record<string, number> = { monthly: 720, lifetime: 0 };
+const VALIDITY_HOURS: Record<string, number> = {
+    ...Object.fromEntries(PREMIUM_PLAN_ORDER.map(plan => [plan, PREMIUM_PLANS[plan].validityMinutes / 60])),
+    lifetime: 0,
+};
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
 
 // Best-effort per-IP throttle (per server instance) so the endpoint can't be used to hammer Roblox
@@ -107,8 +111,8 @@ export async function POST(req: Request) {
         if (!['start', 'check', 'claim'].includes(action)) {
             return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
         }
-        if (!['monthly', 'lifetime'].includes(tier)) {
-            return NextResponse.json({ error: 'A valid plan (monthly or lifetime) is required' }, { status: 400 });
+        if (!isPremiumPlan(tier) || !robuxAvailable(tier)) {
+            return NextResponse.json({ error: 'Robux is not available for this plan' }, { status: 400 });
         }
 
         // The client account is the signed Discord login. The browser-readable cookie is never trusted here.

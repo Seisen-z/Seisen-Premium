@@ -70,7 +70,7 @@ export async function PUT(req: NextRequest) {
       // Global stock matrix save
       const skipped: string[] = [];
       for (const tier of Object.keys(body.updates)) {
-        if (!['weekly', 'monthly', 'lifetime'].includes(tier)) continue;
+        if (!['weekly', 'monthly', 'quarterly', 'semiannual', 'annual', 'lifetime'].includes(tier)) continue;
         const tierUpdates = body.updates[tier];
         if (!tierUpdates || typeof tierUpdates !== 'object') continue;
 
@@ -94,7 +94,7 @@ export async function PUT(req: NextRequest) {
       const stock = Number(body.stock);
       const method = body.method ? String(body.method).toLowerCase() : null;
 
-      if (!['weekly', 'monthly', 'lifetime'].includes(tier)) {
+      if (!['weekly', 'monthly', 'quarterly', 'semiannual', 'annual', 'lifetime'].includes(tier)) {
         return NextResponse.json({ error: 'Invalid tier' }, { status: 400 });
       }
       if (!Number.isFinite(stock) || stock < 0 || !Number.isInteger(stock)) {

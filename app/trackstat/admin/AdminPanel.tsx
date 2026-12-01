@@ -29,7 +29,7 @@ const GAMES: { id: string; view: View; name: string }[] = [
 ];
 const gameOf = (id: string) => GAMES.find(g => g.id === id);
 const TOKEN = 'adminToken';
-const pill = (on: boolean) => `rounded-lg px-3 py-1.5 text-sm transition-colors ${on ? 'bg-ts-accent font-medium text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`;
+const pill = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm transition-colors ${on ? 'bg-ts-accent font-semibold text-ts-accent-fg' : 'bg-ts-fg/[0.05] text-ts-fg/60 hover:text-ts-fg'}`;
 const megabytes = (bytes: number) => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 2 : 1)} MB`;
 const dayLabel = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString([], { timeZone: 'UTC', month: 'short', day: 'numeric' });
 
@@ -85,7 +85,7 @@ export default function AdminPanel({ initialTheme }: { initialTheme: Theme }) {
         <h1 className="flex items-center gap-2 text-lg font-semibold"><Lock size={18} className="text-ts-accent" />Trackstat admin</h1>
         <input type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)} placeholder="Admin password" aria-label="Admin password" className="w-full rounded-lg bg-ts-fg/[0.05] px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ts-accent/40" />
         {error && <p className="text-xs text-red-400">{error}</p>}
-        <button type="submit" className="w-full rounded-lg bg-ts-accent px-4 py-2.5 text-sm font-medium text-ts-accent-fg">Sign in</button>
+        <button type="submit" className="w-full rounded-full bg-primary-400 px-4 py-2.5 text-sm font-semibold text-black">Sign in</button>
       </form>
     </div>
   );

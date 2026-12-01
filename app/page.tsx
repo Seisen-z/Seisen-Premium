@@ -1,31 +1,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import heroStyles from './home-hero.module.css';
-import { Crown, ArrowRight, CheckCircle2 } from 'lucide-react';
-import Button from '@/components/ui/Button';
+import { ArrowRight, ArrowUpRight, Check, Crown, KeyRound, Play, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { fetchScripts } from '@/lib/scripts';
 import { fetchVideos } from '@/lib/videos';
-import YoutubeCarousel from '@/components/YoutubeCarousel';
-import Testimonials from '@/components/sections/Testimonials';
-import PartnerLogos from '@/components/sections/PartnerLogos';
-import ScriptShowcase from '@/components/ScriptShowcase';
-import ScriptShowcaseCarousel from '@/components/ScriptShowcaseCarousel';
-import HomeFAQ from '@/components/sections/HomeFAQ';
-import HomeTourSection from '@/components/sections/HomeTourSection';
-import HomeBento from '@/components/sections/HomeBento';
-import Reveal from '@/components/ui/Reveal';
-
-// ── Brand tokens (cream/warm — homepage only) ──────────────────
-const C = {
-  accent:     '#c9a97a',
-  accentSoft: '#d4b896',
-  accentDim:  '#9a7d58',
-  accentBg:   'rgba(201,169,122,0.1)',
-  accentBdr:  'rgba(201,169,122,0.22)',
-  accentBdr2: 'rgba(201,169,122,0.35)',
-  creamBg:    '#e8ddd0',
-  creamBg2:   '#ddd0c4',
-} as const;
+import { getRecentTestimonials } from '@/lib/testimonials';
+import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER, planDiscount } from '@/lib/premium-plans';
+import ThumbImage from '@/components/home/ThumbImage';
+import TestimonialSlider from '@/components/home/TestimonialSlider';
+import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 interface DiscordMember { id: string; username: string; avatar_url: string; }
 interface DiscordStats  { memberCount: number; members: DiscordMember[]; }
@@ -85,428 +67,358 @@ async function fetchExecutionStats() {
   }
 }
 
+const FAQ = [
+  { q: 'Is Seisen free to use?', a: 'Yes. Free scripts are open to everyone with no sign-up. Complete the quick key step and you are in. Premium removes the key system entirely.' },
+  { q: 'What does Premium include?', a: 'Every script (free and premium), no key system, priority support and early access to new releases, as a 1, 3, 6 or 12-month key. Nothing renews automatically.' },
+  { q: 'How does the key system work?', a: 'Complete the checkpoint on the Get Key page and you receive a key that lasts from 1 hour up to 48 hours. Premium members skip this completely.' },
+  { q: 'What payment methods are accepted?', a: 'PayPal and Robux, with crypto coming soon. Your key is delivered automatically as soon as the payment is confirmed.' },
+  { q: 'Is it safe to use Seisen scripts?', a: 'Every script is tested and verified before release. As with any third-party script, we recommend using an alt account.' },
+];
+
+const FEATURES = [
+  { icon: ShieldCheck, title: 'Verified & safe', text: 'Every script is reviewed by the Seisen team before release. No untested or broken code ever ships.' },
+  { icon: Zap, title: 'Instant access', text: 'Get a free key in seconds. One line loads the hub, with no installs and no sign-up.' },
+  { icon: RefreshCw, title: 'Always updated', text: 'Scripts are patched as Roblox games change, so your loader keeps working after every update.' },
+];
+
 export default async function HomePage() {
-  const [scripts, videos, discord, executions, recentGameNames] = await Promise.all([
+  const [scripts, videos, discord, executions, recentGameNames, testimonials] = await Promise.all([
     fetchScripts(),
     fetchVideos(),
     fetchDiscordStats(),
     fetchExecutionStats(),
     fetchRecentlyUpdatedGameNames(),
+    getRecentTestimonials().catch(() => []),
   ]);
 
   const freeCount    = scripts.filter(s => s.type === 'Free'    || s.displayType === 'Free & Premium').length;
   const premiumCount = scripts.filter(s => s.type === 'Premium' || s.displayType === 'Free & Premium').length;
   const workingCount = scripts.filter(s => s.status === 'Working').length;
 
-  return (
-    <div className="min-h-screen">
+  // Working scripts, recently-updated games first
+  const working = scripts.filter(s => s.status === 'Working');
+  const rank = (name: string) => {
+    const sn = name.toLowerCase();
+    for (let i = 0; i < recentGameNames.length; i++) {
+      const gn = recentGameNames[i].toLowerCase();
+      if (sn === gn || sn.includes(gn) || gn.includes(sn)) return i;
+    }
+    return Infinity;
+  };
+  const sorted = [...working].sort((a, b) => rank(a.name) - rank(b.name));
+  const featured = sorted[0];
+  const second = sorted[1];
+  const grid = sorted.slice(0, 6);
 
-      {/* ══════════════════════════════════════════════════════════
-          HERO  —  dark left │ cream right split
-      ══════════════════════════════════════════════════════════ */}
-      <section className={heroStyles.hero} aria-label="Seisen Script Hub" data-testid="homepage-hero">
-        <div className={heroStyles.art}>
+  const members = discord.memberCount > 0 ? discord.memberCount.toLocaleString() + '+' : '2,000+';
+  const stats: [string, string][] = [
+    [String(scripts.length), 'Scripts in the hub'],
+    [String(freeCount), 'Free scripts'],
+    [executions.total > 0 ? executions.total.toLocaleString() : '—', 'Script executions'],
+    [members, 'Discord members'],
+  ];
+  const pill = 'inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition';
+  // PRIMARY (blue): the everyday buttons. ACCENT (peach): the one thing to click. SECONDARY (light blue): quiet buttons.
+  const dark = pill + ' bg-primary-400 text-black hover:bg-primary-300';
+  const light = pill + ' border border-line bg-surface text-ink hover:bg-white/[0.06]';
+
+  return (
+    <div className={reiyaBody.variable + ' ' + reiyaHeading.variable + ' relative overflow-x-clip bg-page font-[family-name:var(--font-reiya-body)] text-[15px] text-ink [&_h1]:font-[family-name:var(--font-reiya-heading)] [&_h2]:font-[family-name:var(--font-reiya-heading)] [&_h3]:font-[family-name:var(--font-reiya-heading)]'}>
+
+      {/* ── Hero: image card with search ─────────────────────── */}
+      <section className="px-3 pt-3 md:px-5" data-testid="homepage-hero" aria-label="Seisen Script Hub">
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-sunken">
           <Image
             src="/script-hub-hero.png"
             alt="A panoramic Roblox-style adventure combining Seisen Hub game heroes, pets, gardens, mines and floating worlds"
-            fill
-            sizes="100vw"
-            priority
-            className={heroStyles.image}
+            fill priority sizes="100vw" className="-z-20 object-cover object-[63%_center]"
           />
-          <div className={heroStyles.badge}>
-            <span aria-hidden="true" />{workingCount} scripts working
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/20 to-black/40" />
+
+          <div className="px-5 pb-6 pt-56 md:px-10 md:pt-72">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-accent-400 px-3 py-1 text-xs font-semibold text-black">{freeCount} free scripts</span>
+              <span className="rounded-full bg-accent-400 px-3 py-1 text-xs font-semibold text-black">{premiumCount} premium</span>
+              <span className="status status-success !bg-black/60 backdrop-blur">{workingCount} working now</span>
+            </div>
+            <div className="mt-4 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
+              <h1 className="text-4xl leading-[1.05] font-medium tracking-tight text-white md:text-6xl">
+                Run better scripts,<br /> <em>one game at a time.</em>
+              </h1>
+              <p className="max-w-sm text-sm leading-relaxed text-white/80">
+                Premium-grade Roblox scripts, verified by the Seisen team. Free access included, with no sign-up and no waiting.
+              </p>
+            </div>
+
+            <form action="/scripts" method="get" className="mt-8 rounded-2xl border border-line bg-surface/95 p-4 text-ink shadow-xl backdrop-blur md:p-5">
+              <p className="text-lg font-semibold">Find your script</p>
+              <div className="mt-3 grid gap-3 md:grid-cols-[1.6fr_1fr_auto] md:items-end">
+                <label className="block text-xs font-medium text-ink-muted">Game or script
+                  <input name="q" type="text" maxLength={80} placeholder="e.g. Blox Fruits, Pet Simulator" className="mt-1.5 w-full rounded-xl bg-raised px-3.5 py-3 text-sm text-ink outline-none placeholder:text-ink-subtle focus:ring-2 focus:ring-primary-400" />
+                </label>
+                <label className="block text-xs font-medium text-ink-muted">Access
+                  <select name="filter" defaultValue="all" className="mt-1.5 w-full rounded-xl bg-raised px-3.5 py-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary-400">
+                    <option value="all">All scripts</option>
+                    <option value="free">Free</option>
+                    <option value="premium">Premium</option>
+                  </select>
+                </label>
+                <button className={dark + ' justify-center rounded-xl py-3'}>Search scripts</button>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                Quick filter:
+                <Link href="/scripts?filter=free" className="rounded-full border border-line px-3 py-1 transition hover:bg-raised">Free</Link>
+                <Link href="/scripts?filter=premium" className="rounded-full border border-line px-3 py-1 transition hover:bg-raised">Premium</Link>
+                <Link href="/getkey" className="rounded-full border border-line px-3 py-1 transition hover:bg-raised">Get a key</Link>
+              </div>
+            </form>
           </div>
         </div>
-        <div className={heroStyles.shade} aria-hidden="true" />
-        <div className={heroStyles.content}>
-              {/* Status pill */}
-              <a
-                href="https://discord.gg/F4sAf6z8Ph"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 mb-8 px-3.5 py-1.5 rounded-full transition-all hover:brightness-110 animate-fade-in"
-                style={{ backgroundColor: C.accentBg, border: `1px solid ${C.accentBdr}` }}
-              >
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: C.accentSoft }} />
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{ backgroundColor: C.accent }} />
-                </span>
-                <span className="text-xs font-medium" style={{ color: C.accent }}>All systems operational</span>
-              </a>
-
-              {/* Headline */}
-              <h1
-                className="font-bold text-white leading-[1.04] mb-6 animate-fade-in"
-                style={{
-                  fontSize: 'clamp(3rem, 5.5vw, 5rem)',
-                  letterSpacing: '-0.04em',
-                  animationDelay: '0.05s',
-                  animationFillMode: 'backwards',
-                }}
-              >
-                The Script Hub<br />
-                <span
-                  style={{
-                    background: `linear-gradient(120deg, ${C.accent} 0%, ${C.accentSoft} 60%, #e8d5b5 100%)`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                  }}
-                >
-                  Roblox Players
-                </span><br />
-                Actually Trust.
-              </h1>
-
-              <p
-                className="text-lg max-w-[420px] mb-9 animate-fade-in"
-                style={{
-                  color: 'rgba(255,255,255,0.5)',
-                  lineHeight: 1.7,
-                  animationDelay: '0.1s',
-                  animationFillMode: 'backwards',
-                }}
-              >
-                Premium-grade scripts, verified by the Seisen team.{' '}
-                <span style={{ color: 'rgba(255,255,255,0.7)' }}>Free access included — no sign-up, no wait.</span>
-              </p>
-
-              {/* CTAs */}
-              <div
-                className="flex flex-wrap items-center gap-3 mb-10 animate-fade-in"
-                style={{ animationDelay: '0.14s', animationFillMode: 'backwards' }}
-              >
-                <Link href="/scripts">
-                  <button
-                    className="inline-flex items-center gap-2 font-semibold rounded-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] select-none text-sm px-6 py-2.5"
-                    style={{ backgroundColor: C.accent, color: '#1a1008', border: `1px solid ${C.accent}` }}
-                  >
-                    Browse Scripts <ArrowRight className="w-4 h-4" />
-                  </button>
-                </Link>
-                <Link href="/premium">
-                  <button
-                    className="inline-flex items-center gap-2 font-semibold rounded-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] select-none text-sm px-5 py-2.5"
-                    style={{
-                      backgroundColor: 'transparent',
-                      color: 'rgba(255,255,255,0.65)',
-                      border: '1px solid rgba(255,255,255,0.14)',
-                    }}
-                  >
-                    <Crown className="w-4 h-4" /> Go Premium
-                  </button>
-                </Link>
-              </div>
-
-              {/* Social proof */}
-              <div
-                className="flex items-center gap-3 animate-fade-in"
-                style={{ animationDelay: '0.18s', animationFillMode: 'backwards' }}
-              >
-                <div className="flex -space-x-2.5">
-                  {(discord.members.length > 0 ? discord.members : []).map((m) => (
-                    <img
-                      key={m.id}
-                      src={m.avatar_url}
-                      alt={m.username}
-                      className="w-8 h-8 rounded-full border-2 object-cover"
-                      style={{ borderColor: '#080808' }}
-                    />
-                  ))}
-                  {discord.members.length === 0 && ['#9a7d58','#6b5a42','#b89a74','#7c6248','#a08060'].map((c, i) => (
-                    <div
-                      key={i}
-                      className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold"
-                      style={{ background: c, borderColor: '#080808', color: '#fff' }}
-                    >
-                      {['S','R','A','J','K'][i]}
-                    </div>
-                  ))}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white leading-tight">
-                    {discord.memberCount > 0 ? `${discord.memberCount.toLocaleString()}+ members` : '2,000+ active users'}
-                  </p>
-                  <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }}>active on Discord</p>
-                </div>
-              </div>
-            </div>
       </section>
 
-      {/* ══════════════════════════════════════════════════════════
-          METRICS BAND
-      ══════════════════════════════════════════════════════════ */}
-      <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-        <div className="px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-14 max-w-screen-xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
-            {[
-              { val: String(scripts.length), label: 'Total Scripts',   sub: 'in the hub' },
-              { val: String(freeCount),      label: 'Free Scripts',    sub: 'zero sign-up' },
-              { val: String(premiumCount),   label: 'Premium Scripts', sub: 'exclusive access', warm: true },
-              { val: String(workingCount),   label: 'Working Now',     sub: 'verified today',   em: true },
-            ].map((s) => (
-              <div key={s.label}>
-                <p
-                  className="font-bold leading-none mb-2"
-                  style={{
-                    fontSize: 'clamp(2.5rem, 5vw, 3.75rem)',
-                    letterSpacing: '-0.04em',
-                    color: s.em ? '#6ee7b7' : s.warm ? C.accent : 'white',
-                  }}
-                >
-                  {s.val}
-                </p>
-                <p className="text-sm font-semibold text-white mb-1">{s.label}</p>
-                <p className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>{s.sub}</p>
+      {/* ── Intro bento ──────────────────────────────────────── */}
+      <section className="px-4 py-20 md:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h2 className="max-w-xl text-3xl leading-tight font-medium tracking-tight md:text-5xl">Your next script might already be here.</h2>
+            <p className="max-w-xs text-sm leading-relaxed text-ink-muted">Every listing is tested, updated and ready to load. Free and premium, all in one hub.</p>
+          </div>
+
+          <div className="mt-10 grid gap-4 md:grid-cols-[1.3fr_0.8fr_0.9fr]">
+            <div className="relative min-h-[320px] overflow-hidden rounded-3xl bg-raised">
+              <ThumbImage universeId={featured?.universeId} className="absolute inset-0 size-full" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+              <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
+                <div><p className="text-xs text-white/70">Just updated</p><p className="text-xl font-semibold">{featured?.name ?? 'Seisen Hub'}</p></div>
+                <Link href={featured ? '/scripts?q=' + encodeURIComponent(featured.name) : '/scripts'} className="grid size-10 place-items-center rounded-full bg-primary-400 text-black" aria-label="Open script"><ArrowUpRight size={17} /></Link>
               </div>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-3xl bg-surface p-8 text-center">
+              <h3 className="text-2xl font-medium tracking-tight">Big wins happen in one line.</h3>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">Copy the loader, paste it into your executor, and the hub does the rest. No installs, no setup.</p>
+              <Link href="/getkey" className={light + ' mt-6'}>How it works</Link>
+            </div>
+            <div className="flex flex-col rounded-3xl bg-surface p-3">
+              <div className="relative min-h-[170px] flex-1 overflow-hidden rounded-2xl bg-raised">
+                <ThumbImage universeId={second?.universeId} className="absolute inset-0 size-full" />
+              </div>
+              <div className="px-3 pb-3 pt-4 text-center">
+                <p className="text-sm text-ink-muted">Premium starts at <strong className="text-ink">€{PREMIUM_PLANS.monthly.price}</strong></p>
+                <Link href="/premium" className={dark + ' mt-3'}>Explore Premium <ArrowRight size={15} aria-hidden="true" /></Link>
+              </div>
+            </div>
+          </div>
+
+          <dl className="mt-14 grid grid-cols-2 gap-y-8 md:grid-cols-4 md:divide-x md:divide-line">
+            {stats.map(([value, label]) => (
+              <div key={label} className="text-center">
+                <dt className="sr-only">{label}</dt>
+                <dd className="text-4xl font-medium tracking-tight text-secondary-300 md:text-5xl">{value}</dd>
+                <p className="mt-2 text-xs text-ink-subtle">{label}</p>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* ── Feature cards ────────────────────────────────────── */}
+      <section className="bg-surface px-4 py-20 md:py-28">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="mx-auto max-w-xl text-center text-3xl leading-tight font-medium tracking-tight md:text-4xl">Everything you need to run scripts with confidence</h2>
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, text }, i) => (
+              <article key={title} className={'flex min-h-[300px] flex-col justify-between rounded-3xl p-6 ' + (i === 1 ? 'bg-gradient-to-b from-page to-raised ring-1 ring-line-strong' : 'bg-page ring-1 ring-line')}>
+                <span className="grid size-11 place-items-center rounded-full bg-raised text-ink"><Icon size={18} aria-hidden="true" /></span>
+                <div>
+                  <h3 className="text-xl leading-snug font-medium tracking-tight">{title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">{text}</p>
+                </div>
+              </article>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ══════════════════════════════════════════════════════════
-          SCRIPT SHOWCASE  —  left copy │ right featured
-      ══════════════════════════════════════════════════════════ */}
-      <Reveal>
-        <section id="scripts" className="px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-28 max-w-screen-xl mx-auto">
-          <div className="grid md:grid-cols-[45fr_55fr] gap-12 xl:gap-20 items-start">
-
-            {/* Left — copy + stats */}
-            <div className="md:sticky md:top-24">
-              <p className="section-label mb-3" style={{ color: C.accent, opacity: 1 }}>Script Hub</p>
-              <h2
-                className="font-bold text-white mb-5"
-                style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.75rem)', letterSpacing: '-0.03em', lineHeight: 1.1 }}
-              >
-                {scripts.length} scripts.<br />One hub.
-              </h2>
-              <p className="text-base mb-8 leading-relaxed" style={{ color: 'rgba(255,255,255,0.45)', lineHeight: 1.7 }}>
-                Free and premium Roblox scripts, all verified and updated by the Seisen team. Copy the loader in one click — no installs, no sign-up.
-              </p>
-
-              {/* Stat grid */}
-              <div className="grid grid-cols-2 gap-3 mb-8">
-                {[
-                  { val: freeCount,    label: 'Free Scripts',    sub: 'no key needed' },
-                  { val: premiumCount, label: 'Premium',         sub: 'exclusive access', warm: true },
-                  { val: workingCount, label: 'Working Now',     sub: 'verified today' },
-                  { val: scripts.length, label: 'Total Scripts', sub: 'in the hub' },
-                ].map((s) => (
-                  <div
-                    key={s.label}
-                    className="p-4 rounded-xl"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.07)' }}
-                  >
-                    <p
-                      className="font-bold text-2xl leading-none mb-1"
-                      style={{ letterSpacing: '-0.03em', color: s.warm ? C.accent : 'white' }}
-                    >
-                      {s.val}
-                    </p>
-                    <p className="text-xs font-semibold text-white mb-0.5">{s.label}</p>
-                    <p className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>{s.sub}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <Link href="/scripts">
-                  <button
-                    className="w-full inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] text-sm px-6 py-2.5"
-                    style={{ backgroundColor: C.accent, color: '#1a1008' }}
-                  >
-                    Open Script Hub <ArrowRight className="w-4 h-4" />
-                  </button>
-                </Link>
-                <Link href="/getkey">
-                  <button
-                    className="w-full inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] text-sm px-6 py-2.5"
-                    style={{ backgroundColor: 'transparent', color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}
-                  >
-                    Get Free Key
-                  </button>
-                </Link>
-              </div>
-            </div>
-
-            {/* Right — script showcase carousel, prioritised by recent updates */}
-            <div className="flex flex-col gap-4">
-              {(() => {
-                // Sort working scripts: recently-updated games first, rest after
-                const working = scripts.filter(s => s.status === 'Working');
-                const getRank = (scriptName: string) => {
-                  const sn = scriptName.toLowerCase();
-                  for (let i = 0; i < recentGameNames.length; i++) {
-                    const gn = recentGameNames[i].toLowerCase();
-                    if (sn === gn || sn.includes(gn) || gn.includes(sn)) return i;
-                  }
-                  return Infinity;
-                };
-                const sorted = [...working].sort((a, b) => getRank(a.name) - getRank(b.name));
-                const featured = sorted[0];
-                const rest = sorted.slice(1, 9);
-                const all = featured ? [featured, ...rest] : rest;
-                return (
-                  <ScriptShowcaseCarousel
-                    scripts={all}
-                    initialActiveId={featured?.id}
-                  />
-                );
-              })()}
-            </div>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* ══════════════════════════════════════════════════════════
-          WHY SEISEN — BENTO
-      ══════════════════════════════════════════════════════════ */}
-      <Reveal>
-
-        <HomeBento
-          scriptCount={scripts.length}
-          freeCount={freeCount}
-          premiumCount={premiumCount}
-          workingCount={workingCount}
-          memberCount={discord.memberCount}
-          freeExecutions={executions.free}
-          premiumExecutions={executions.premium}
-          totalExecutions={executions.total}
-          scripts={scripts.map(s => ({ name: s.name, universeId: s.universeId, type: s.type.toLowerCase() }))}
-        />
-      </Reveal>
-
-      {/* ══════════════════════════════════════════════════════════
-          PLATFORM TOUR
-      ══════════════════════════════════════════════════════════ */}
-      <Reveal>
-        <HomeTourSection />
-      </Reveal>
-
-      {/* ══════════════════════════════════════════════════════════
-          VIDEOS
-      ══════════════════════════════════════════════════════════ */}
-      <Reveal>
-        <section className="py-24">
-          <div className="px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 max-w-screen-xl mx-auto mb-10 flex items-end justify-between">
+      {/* ── Script grid ──────────────────────────────────────── */}
+      <section id="scripts" className="px-4 py-20 md:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="section-label mb-2" style={{ color: C.accent, opacity: 1 }}>Media</p>
-              <h2 className="font-bold text-white text-2xl" style={{ letterSpacing: '-0.02em' }}>Scripts in Action</h2>
-              <p className="text-sm mt-2" style={{ color: 'rgba(255,255,255,0.35)' }}>Watch before you use — see exactly what each script does.</p>
+              <h2 className="text-3xl font-medium tracking-tight md:text-4xl">Explore our top scripts</h2>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-muted">Freshly updated, verified and ready to load. {workingCount} of {scripts.length} scripts are working right now.</p>
             </div>
-            <a
-              href="https://www.youtube.com/@SeisenHub"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden md:flex items-center gap-1.5 text-sm font-medium text-red-400 hover:text-red-300 transition-colors"
-            >
-              YouTube <ArrowRight className="w-4 h-4" />
-            </a>
+            <Link href="/scripts" className={dark}>See all scripts <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
-          <YoutubeCarousel videos={videos} />
-        </section>
-      </Reveal>
-
-      {/* ══════════════════════════════════════════════════════════
-          SOCIAL PROOF
-      ══════════════════════════════════════════════════════════ */}
-      <Reveal>
-        <div className="py-8">
-          <PartnerLogos />
-          <Testimonials />
+          <div className="mt-10 grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {grid.map(script => (
+              <Link key={script.id} href={'/scripts?q=' + encodeURIComponent(script.name)} className="group block">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-raised">
+                  <ThumbImage universeId={script.universeId} className="size-full transition duration-500 group-hover:scale-105" />
+                  <span className={'absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold text-black ' + (script.type === 'Premium' ? 'bg-accent-400' : 'bg-accent-400')}>
+                    {script.type === 'Premium' ? 'Premium' : script.displayType === 'Free & Premium' ? 'Free & Premium' : 'Free'}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center gap-2 text-xs text-ink-subtle">
+                  <span className="status status-success">Working</span>
+                </div>
+                <h3 className="mt-2 text-lg font-medium tracking-tight">{script.name}</h3>
+                <p className="mt-1 text-sm text-ink-muted">Load with one line · key {script.type === 'Premium' ? 'not needed with Premium' : 'from the Get Key page'}</p>
+              </Link>
+            ))}
+          </div>
         </div>
-      </Reveal>
+      </section>
 
-      {/* ══════════════════════════════════════════════════════════
-          PREMIUM CTA
-      ══════════════════════════════════════════════════════════ */}
-      <Reveal>
-        <section className="px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-24 max-w-screen-xl mx-auto">
-          <div
-            className="relative rounded-3xl overflow-hidden px-10 md:px-20 py-20 text-center"
-            style={{
-              background: `linear-gradient(160deg, rgba(201,169,122,0.13) 0%, rgba(201,169,122,0.03) 50%, rgba(201,169,122,0.09) 100%)`,
-              border: `1px solid rgba(201,169,122,0.2)`,
-            }}
-          >
-            {/* Diagonal stripe texture */}
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                backgroundImage: `repeating-linear-gradient(
-                  -45deg,
-                  transparent,
-                  transparent 24px,
-                  rgba(201,169,122,0.025) 24px,
-                  rgba(201,169,122,0.025) 25px
-                )`,
-              }}
-            />
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background: `radial-gradient(ellipse 60% 60% at 50% 100%, rgba(201,169,122,0.1) 0%, transparent 70%)`,
-              }}
-            />
-
-            <div className="relative z-10">
-              <div
-                className="inline-flex items-center gap-2 mb-6 px-3.5 py-1.5 rounded-full text-xs font-semibold"
-                style={{ backgroundColor: 'rgba(201,169,122,0.12)', color: C.accent, border: `1px solid rgba(201,169,122,0.28)` }}
-              >
-                <Crown className="w-3.5 h-3.5" /> Premium Access
+      {/* ── Videos ───────────────────────────────────────────── */}
+      {videos.length > 0 && (
+        <section className="bg-surface px-4 py-20 md:py-28">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <div>
+                <h2 className="text-3xl font-medium tracking-tight md:text-4xl">Scripts in action</h2>
+                <p className="mt-3 text-sm text-ink-muted">Watch before you use, and see exactly what each script does.</p>
               </div>
-
-              <h2
-                className="font-bold text-white mb-5"
-                style={{ fontSize: 'clamp(2rem, 5vw, 3.25rem)', letterSpacing: '-0.035em' }}
-              >
-                Ready to unlock everything?
-              </h2>
-              <p className="text-base mb-10 max-w-lg mx-auto" style={{ color: 'rgba(255,255,255,0.45)', lineHeight: 1.7 }}>
-                Instant access to all {premiumCount} premium scripts, priority support, and exclusive features — with a monthly or lifetime plan.
-              </p>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
-                <Link href="/premium">
-                  <button
-                    className="inline-flex items-center gap-2 font-semibold rounded-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] select-none text-sm px-7 py-2.5"
-                    style={{ backgroundColor: C.accent, color: '#1a1008', border: `1px solid ${C.accent}` }}
-                  >
-                    <Crown className="w-4 h-4" /> Go Premium
-                  </button>
-                </Link>
-                <Link href="/scripts">
-                  <button
-                    className="inline-flex items-center gap-2 font-semibold rounded-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] select-none text-sm px-6 py-2.5"
-                    style={{ backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.12)' }}
-                  >
-                    Browse Free Scripts
-                  </button>
-                </Link>
-              </div>
-
-              <div className="flex items-center justify-center flex-wrap gap-6">
-                {['Instant delivery', `${premiumCount} premium scripts`, 'Priority support', 'No lock-in'].map((item) => (
-                  <div key={item} className="flex items-center gap-2 text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: C.accent }} />
-                    {item}
+              <a href="https://www.youtube.com/@SeisenHub" target="_blank" rel="noreferrer" className={light}>YouTube <ArrowUpRight size={15} aria-hidden="true" /></a>
+            </div>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {videos.slice(0, 3).map(video => (
+                <a key={video.id} href={video.url} target="_blank" rel="noreferrer" className="group block rounded-3xl bg-page p-3 ring-1 ring-line">
+                  <div className="relative aspect-video overflow-hidden rounded-2xl bg-raised">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={video.thumbnail} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
+                    <span className="absolute inset-0 grid place-items-center"><span className="grid size-12 place-items-center rounded-full bg-primary-400 text-black shadow-lg"><Play size={18} className="fill-neutral-950" aria-hidden="true" /></span></span>
                   </div>
-                ))}
-              </div>
+                  <p className="line-clamp-2 px-2 pb-2 pt-4 text-sm font-medium">{video.title}</p>
+                </a>
+              ))}
             </div>
           </div>
         </section>
-      </Reveal>
+      )}
 
-      {/* ══════════════════════════════════════════════════════════
-          FAQ
-      ══════════════════════════════════════════════════════════ */}
-      <Reveal>
-        <HomeFAQ />
-      </Reveal>
+      {/* ── Free vs Premium ──────────────────────────────────── */}
+      <section id="premium" className="px-4 py-20 md:py-28">
+        <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-[1.1fr_1fr]">
+          <div className="rounded-3xl bg-surface p-6 md:p-10">
+            <h2 className="text-3xl font-medium tracking-tight md:text-4xl">Free or Premium</h2>
+            <p className="mt-3 max-w-md text-sm text-ink-muted">Start free. Go Premium when you are tired of key systems.</p>
+            <div className="mt-8 overflow-hidden rounded-2xl bg-page ring-1 ring-line">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-ink-muted"><tr><th className="px-4 py-3 font-medium"> </th><th className="px-3 py-3 font-medium">Free</th><th className="px-3 py-3 font-medium text-accent-300">Premium</th></tr></thead>
+                <tbody className="divide-y divide-line">
+                  {[
+                    ['Scripts', freeCount + ' free', premiumCount + ' premium'],
+                    ['Key system', 'Checkpoint', 'None'],
+                    ['Key lasts', '1h to 48h', 'Your whole plan'],
+                    ['Ads', 'Yes', 'No'],
+                  ].map(([label, free, premium]) => (
+                    <tr key={label}><td className="px-4 py-3 text-ink-subtle">{label}</td><td className="px-3 text-ink-muted">{free}</td><td className="px-3 font-medium">{premium}</td></tr>
+                  ))}
+                  <tr><td className="px-4 py-3 text-ink-subtle">Priority support</td><td className="px-3 text-ink-subtle">-</td><td className="px-3"><Check size={16} className="text-success" aria-label="Included" /></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="flex flex-col rounded-3xl border border-line bg-surface p-6 md:p-10">
+            <p className="flex items-center gap-2 text-sm font-semibold"><Crown size={15} className="text-accent-300" aria-hidden="true" /> Premium plans</p>
+            <ul className="mt-5 divide-y divide-white/15">
+              {PREMIUM_PLAN_ORDER.map(key => {
+                const plan = PREMIUM_PLANS[key];
+                const off = planDiscount(key);
+                return (
+                  <li key={key} className="flex items-center justify-between gap-3 py-3.5 text-sm">
+                    <span className="flex items-center gap-2">{plan.label}{off > 0 && <span className="rounded-full bg-accent-400 px-2 py-0.5 text-[11px] font-bold text-black">-{off}%</span>}</span>
+                    <strong className="text-lg font-medium">€{plan.price}</strong>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-4 text-xs text-white/70">One-time keys. Nothing renews. Pay with PayPal or Robux.</p>
+            <Link href="/premium" className="mt-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-5 py-3 text-sm font-semibold text-black transition hover:bg-primary-300">
+              See Premium plans <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
 
+      {/* ── FAQ ──────────────────────────────────────────────── */}
+      <section aria-labelledby="home-faq" className="bg-surface px-4 py-20 md:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h2 id="home-faq" className="max-w-sm text-3xl leading-tight font-medium tracking-tight md:text-5xl">Frequently asked questions</h2>
+            <p className="max-w-xs text-sm leading-relaxed text-ink-muted">Quick answers about keys, payments and safety. More in the <Link href="/faq" className="underline underline-offset-4">full FAQ</Link>.</p>
+          </div>
+          <div className="mt-10 grid gap-3">
+            {FAQ.map(({ q, a }, i) => (
+              <details key={q} className="group rounded-2xl bg-page px-5 py-4 ring-1 ring-line" open={i === 0}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-medium [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line text-ink-muted transition group-open:rotate-45" aria-hidden="true">+</span>
+                </summary>
+                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Testimonials ─────────────────────────────────────── */}
+      {testimonials.length > 0 && (
+        <section className="px-4 py-20 md:py-28">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <h2 className="max-w-sm text-3xl leading-tight font-medium tracking-tight md:text-5xl">What our users say about us</h2>
+              <div className="flex items-center gap-3">
+                <div className="flex -space-x-2.5">
+                  {discord.members.slice(0, 4).map(m => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={m.id} src={m.avatar_url} alt={m.username} className="size-9 rounded-full border-2 border-page object-cover" />
+                  ))}
+                </div>
+                <p className="text-sm text-ink-muted"><strong className="text-ink">{members}</strong> members<br />on Discord</p>
+              </div>
+            </div>
+            <div className="mt-10">
+              <TestimonialSlider reviews={testimonials.slice(0, 8).map(t => ({ content: t.content, author: t.author, role: t.role, avatar: t.avatar }))} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── Closing call to action ───────────────────────────── */}
+      <section className="px-3 md:px-5">
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-neutral-950 px-6 py-24 text-center md:py-32">
+          <Image src="/script-hub-hero.png" alt="" fill sizes="100vw" className="-z-20 object-cover opacity-40" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-black/45" />
+          <h2 className="mx-auto max-w-2xl text-4xl leading-tight font-medium tracking-tight text-white md:text-6xl">Ready to make every session <em>effortless?</em></h2>
+          <p className="mx-auto mt-4 max-w-md text-sm text-white/75">Start free in under a minute, or unlock every script with Premium.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/getkey" className={pill + ' bg-primary-400 text-black hover:bg-primary-300'}><KeyRound size={15} aria-hidden="true" /> Get started</Link>
+            <Link href="/premium" className={dark}><Crown size={15} aria-hidden="true" /> Go Premium</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Sign-off + legal ─────────────────────────────────── */}
+      <section className="px-4 pb-10 pt-20">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <p className="max-w-xl text-3xl leading-tight font-medium tracking-tight md:text-5xl">The Roblox script hub made for players.</p>
+            <div className="text-sm text-ink-muted">
+              <a href="mailto:support@seisen.store" className="block hover:text-ink">support@seisen.store</a>
+              <a href="https://discord.gg/F4sAf6z8Ph" target="_blank" rel="noopener noreferrer" className="block hover:text-ink">discord.gg/F4sAf6z8Ph</a>
+            </div>
+          </div>
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-xs text-ink-subtle">
+            <p>© {new Date().getFullYear()} Seisen. All rights reserved.</p>
+            <p className="flex flex-wrap gap-x-5 gap-y-1">
+              <Link href="/terms" className="hover:text-ink">Terms of Service</Link>
+              <Link href="/privacy" className="hover:text-ink">Privacy Policy</Link>
+              <Link href="/refund" className="hover:text-ink">Refund Policy</Link>
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
