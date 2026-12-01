@@ -22,3 +22,13 @@ export function reiyaTier(plan: unknown): ReiyaPlan {
 /** Robux and crypto purchases are one-time: a fixed term, no renewal. */
 export const REIYA_PREPAID_TERM_DAYS = 30;
 export type ReiyaPayMethod = 'paypal' | 'robux' | 'crypto';
+
+/**
+ * Reiya paid with Robux: one Roblox catalog item per plan, bought once for REIYA_PREPAID_TERM_DAYS days.
+ * Fill in `item` (the number in the item's Roblox URL) and `price` (Robux) for each plan.
+ * A plan with `item: null` cannot be paid with Robux. Robux is also gated by ROBUX_ENABLED in lib/premium-plans.ts.
+ */
+export const REIYA_ROBUX: Record<ReiyaPlan, { item: number | null; price: number | null }> = {
+  pro: { item: 16902042849, price: 1500 },
+  business: { item: 16902282158, price: 3200 },
+};

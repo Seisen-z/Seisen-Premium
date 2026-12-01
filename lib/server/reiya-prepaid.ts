@@ -2,13 +2,13 @@ import 'server-only';
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
-  REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_PURCHASE_ID, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan,
+  REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_PURCHASE_ID, REIYA_ROBUX, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan,
 } from '@/lib/reiya-purchase';
 import {
   CLAIM_TTL_SECONDS, REIYA_SITE_ORIGIN, ReiyaPurchaseError, database, digest, fulfillPrepaidOrder, limit,
   reiyaPrepaidEnabled, type Order,
 } from '@/lib/server/reiya-purchase';
-import { ROBUX_ENABLED } from '@/lib/premium-plans';
+import { ROBUX_ENABLED, cryptoSwitchedOn } from '@/lib/premium-plans';
 import { createInvoice, nowPaymentsConfigured } from '@/lib/server/nowpayments';
 import { RobloxIntegration } from '@/lib/server/roblox';
 import { readSignedValue, signValue } from '@/lib/server/clientSession';
@@ -37,14 +37,12 @@ export interface ReiyaRobuxItem { itemId: number; price: number }
 
 export function reiyaRobuxItem(plan: ReiyaPlan): ReiyaRobuxItem | null {
   if (!ROBUX_ENABLED) return null;
-  const name = plan.toUpperCase();
-  const itemId = Number(process.env['REIYA_ROBUX_' + name + '_ITEM_ID']);
-  const price = Number(process.env['REIYA_ROBUX_' + name + '_PRICE']);
-  return Number.isSafeInteger(itemId) && itemId > 0 && Number.isFinite(price) && price > 0 ? { itemId, price } : null;
+  const { item, price } = REIYA_ROBUX[plan];
+  return item && price && Number.isSafeInteger(item) && item > 0 && price > 0 ? { itemId: item, price } : null;
 }
 
 export function reiyaCryptoEnabled(): boolean {
-  return reiyaPrepaidEnabled() && process.env.NEXT_PUBLIC_CRYPTO_ENABLED === 'true' && nowPaymentsConfigured();
+  return reiyaPrepaidEnabled() && cryptoSwitchedOn() && nowPaymentsConfigured();
 }
 
 function readPlan(value: unknown): ReiyaPlan {

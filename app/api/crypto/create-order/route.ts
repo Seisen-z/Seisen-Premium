@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { VatCalculator } from '@/lib/server/vat';
 import { TicketDatabase } from '@/lib/server/db';
 import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
+import { cryptoSwitchedOn } from '@/lib/premium-plans';
 import { CRYPTO_PRICING, createInvoice, nowPaymentsConfigured } from '@/lib/server/nowpayments';
 
 export async function POST(req: NextRequest) {
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
     if (!limitResult.allowed) return rateLimitResponse(limitResult);
 
     // Temporary switch: payments already in flight still complete through the webhook.
-    if (process.env.NEXT_PUBLIC_CRYPTO_ENABLED !== 'true' || !nowPaymentsConfigured()) {
+    if (!cryptoSwitchedOn() || !nowPaymentsConfigured()) {
       return NextResponse.json({ error: 'Crypto payments are not available right now.' }, { status: 503 });
     }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { cryptoSwitchedOn } from '@/lib/premium-plans';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -91,7 +92,7 @@ function readDiscordSession(): DiscordSession | null {
 }
 
 // Flip NEXT_PUBLIC_CRYPTO_ENABLED=true in the environment to turn crypto checkout on.
-const CRYPTO_ENABLED = process.env.NEXT_PUBLIC_CRYPTO_ENABLED === 'true';
+const CRYPTO_ENABLED = cryptoSwitchedOn();
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   paypal: 'PayPal',

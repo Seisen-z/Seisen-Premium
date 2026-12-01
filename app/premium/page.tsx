@@ -1,5 +1,6 @@
 'use client';
 
+import { cryptoSwitchedOn } from '@/lib/premium-plans';
 import { useState, useEffect, Suspense } from 'react';
 import { Check, ShoppingCart, ArrowUpRight } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -14,7 +15,7 @@ import { isPremiumPlan, PREMIUM_PLANS, PREMIUM_PLAN_ORDER, planDiscount, robuxAv
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 // Flip NEXT_PUBLIC_CRYPTO_ENABLED=true in the environment to turn crypto checkout on.
-const CRYPTO_ENABLED = process.env.NEXT_PUBLIC_CRYPTO_ENABLED === 'true';
+const CRYPTO_ENABLED = cryptoSwitchedOn();
 
 type Method = 'paypal' | 'robux' | 'crypto';
 
