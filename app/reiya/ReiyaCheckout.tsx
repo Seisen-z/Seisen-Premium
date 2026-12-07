@@ -255,7 +255,7 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
                 disabled={(prepaid ? !prepaidEnabled : !checkoutEnabled) || busy !== null} onChange={event => setAccepted(event.target.checked)} />
               <span>
                 I agree to the <a href="/reiya/policies#terms" target="_blank" rel="noopener noreferrer" className="underline">Terms</a> and{' '}
-                <a href="/reiya/policies#refunds" target="_blank" rel="noopener noreferrer" className="underline">Refund &amp; Cancellation Policy</a>.
+                <a href="/refund#reiya" target="_blank" rel="noopener noreferrer" className="underline">Refund &amp; Cancellation Policy</a>.
                 {prepaid
                   ? ' This is a one-time ' + REIYA_PREPAID_TERM_DAYS + '-day purchase that does not renew, and I understand Robux and crypto payments are final.'
                   : ' I authorize €' + selected.amount + ' each ' + selected.period + ' until I cancel in PayPal.'}

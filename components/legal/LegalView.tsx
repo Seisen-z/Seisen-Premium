@@ -21,6 +21,11 @@ export default function LegalView({ initialTab = 'terms' }: { initialTab?: TabTy
     if (hash === 'terms' || hash === 'privacy' || hash === 'refund') {
       setActiveTab(hash);
     }
+    // /refund#reiya jumps to the Reiya Premium section once the policy has rendered.
+    if (hash === 'reiya') {
+      setActiveTab('refund');
+      setTimeout(() => document.getElementById('reiya')?.scrollIntoView({ behavior: 'smooth' }), 100);
+    }
   }, []);
 
   const selectTab = (id: TabType) => {
@@ -523,7 +528,28 @@ function RefundPolicy() {
           </p>
         </Section>
 
-        <Section n={10} title="Agreement">
+        <div id="reiya" className="scroll-mt-24">
+          <Section n={10} title="Reiya Premium (Pro and Business)">
+            <ul className="list-disc list-inside space-y-2 ml-4">
+              <li>
+                <strong className="text-white">PayPal subscriptions.</strong> Reiya Pro and Business renew monthly until you
+                cancel. Cancel future renewals through PayPal; your plan stays active until the end of the period you paid for.
+              </li>
+              <li>
+                <strong className="text-white">Robux and crypto purchases.</strong> These are one-time 30-day purchases that do
+                not renew, and they are final.
+              </li>
+              <li>
+                <strong className="text-white">Refund support.</strong> If you need help with a refund, email{' '}
+                <a href="mailto:support@seisen.store" className="underline">support@seisen.store</a> with your purchase or
+                order ID. A completed full refund or a reversed payment can revoke cloud access and backups.
+              </li>
+              <li>Your statutory consumer rights still apply.</li>
+            </ul>
+          </Section>
+        </div>
+
+        <Section n={11} title="Agreement">
           <Callout>
             By making a purchase, you acknowledge that you have read, understood, and agree to this
             refund policy. You confirm that you understand <strong className="text-red-300">all sales are

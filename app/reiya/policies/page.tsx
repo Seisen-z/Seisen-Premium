@@ -14,7 +14,7 @@ export default function ReiyaPolicies() {
       </section>
       <section id="refunds" className="scroll-mt-24 space-y-2">
         <h2 className="text-2xl font-semibold text-white">Refunds and cancellation</h2>
-        <p>Cancel future renewals through PayPal. For refund support, email <a href="mailto:support@seisen.store" className="underline">support@seisen.store</a> with your PayPal purchase ID. A completed full refund or reversed payment can revoke cloud access. Applicable consumer rights still apply.</p>
+        <p>Reiya Premium refunds and cancellation are covered in our combined <Link href="/refund#reiya" className="underline">Refund Policy</Link>.</p>
       </section>
       <section id="privacy" className="scroll-mt-24 space-y-2">
         <h2 className="text-2xl font-semibold text-white">Privacy</h2>
