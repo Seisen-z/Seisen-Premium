@@ -39,7 +39,7 @@ export function robuxAvailable(plan: PremiumPlan): boolean {
  * Master switch for paying with crypto (Seisen Premium and Reiya). It stays off until this is true AND
  * NEXT_PUBLIC_CRYPTO_ENABLED=true is set in the environment, so a stray env value can't turn it on by itself.
  */
-export const CRYPTO_ENABLED = false;
+export const CRYPTO_ENABLED = true;
 
 export function cryptoSwitchedOn(): boolean {
   return CRYPTO_ENABLED && process.env.NEXT_PUBLIC_CRYPTO_ENABLED === 'true';

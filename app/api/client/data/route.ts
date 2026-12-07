@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { TicketDatabase } from '@/lib/server/db';
+import { readDiscordAuth } from '@/lib/server/clientSession';
 
 const db = new TicketDatabase();
 
@@ -12,8 +13,26 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Email required' }, { status: 400 });
     }
 
-    // Fetch Payments
-    const payments = await db.getUserPayments(email);
+    // Fetch Payments. Discord-only accounts (no email on the Discord profile) sign in as "discord:<id>";
+    // those are matched by Discord ID and only for the logged-in Discord user, so nobody can read another's orders.
+    const auth = readDiscordAuth(req.headers.get('cookie'));
+    let payments: any[];
+    if (email.startsWith('discord:')) {
+      if (!auth || auth.id !== email.slice('discord:'.length)) {
+        return NextResponse.json({ error: 'Discord login required' }, { status: 401 });
+      }
+      payments = await db.getUserPaymentsByDiscordId(auth.id);
+    } else {
+      payments = await db.getUserPayments(email);
+      // Orders are no longer tied to a PayPal email, so also include the logged-in Discord user's orders.
+      if (auth) {
+        const seen = new Set(payments.map((p: any) => p.id ?? p.transaction_id));
+        for (const p of await db.getUserPaymentsByDiscordId(auth.id)) {
+          if (!seen.has(p.id ?? p.transaction_id)) payments.push(p);
+        }
+        payments.sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)));
+      }
+    }
 
     // Calculate Stats
     const totalOrders = payments.length;

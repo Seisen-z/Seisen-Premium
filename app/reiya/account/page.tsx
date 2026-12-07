@@ -36,7 +36,7 @@ export default function ReiyaAccount() {
     <div className="mx-auto max-w-2xl px-6 py-16 md:py-24">
       <Link href="/reiya" className="text-sm text-white/70 underline underline-offset-4">Back to Reiya</Link>
       <h1 className="mt-4 text-4xl font-semibold text-white">My Reiya Premium</h1>
-      <p className="mt-4 text-white/70">See purchases linked to your PayPal email in the <Link href="/client/dashboard" className="underline underline-offset-4">client dashboard</Link>, or check an activation key below.</p>
+      <p className="mt-4 text-white/70">See purchases linked to your account email in the <Link href="/client/dashboard" className="underline underline-offset-4">client dashboard</Link>, or check an activation key below.</p>
       <form onSubmit={check} className="mt-6 space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5">
         <label className="block text-sm text-white">
           <span>Activation key</span>

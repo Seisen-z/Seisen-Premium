@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import CryptoCoins from '@/components/checkout/CryptoCoins';
 import { REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_TERMS_VERSION, type ReiyaPayMethod, type ReiyaPlan } from '@/lib/reiya-purchase';
 
 const plans = ['pro', 'business'] as const;
@@ -45,7 +46,15 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
   const selected = REIYA_PLANS[plan];
   const [method, setMethod] = useState<ReiyaPayMethod>('paypal');
   const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
+  // The one check before paying: a client account (email verified with the Resend code). That email is used for the order.
+  const [account, setAccount] = useState<{ loaded: boolean; verified: boolean; email: string | null }>({ loaded: false, verified: false, email: null });
+  useEffect(() => {
+    fetch('/api/auth/checkout-status', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(s => setAccount({ loaded: true, verified: Boolean(s?.emailVerified), email: typeof s?.email === 'string' ? s.email : null }))
+      .catch(() => setAccount({ loaded: true, verified: false, email: null }));
+  }, []);
+  const needsAccount = account.loaded && !account.verified;
   const [robuxStarted, setRobuxStarted] = useState(false);
   const [robuxMessage, setRobuxMessage] = useState('');
   const [robuxState, setRobuxState] = useState('');
@@ -79,7 +88,7 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
     setBusy('checkout');
     setError('');
     try {
-      const result = await request<{ invoiceUrl: string }>('crypto', { ...consentBody, email });
+      const result = await request<{ invoiceUrl: string }>('crypto', consentBody);
       window.location.assign(result.invoiceUrl);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not start crypto checkout.');
@@ -93,7 +102,7 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
     setError('');
     try {
       const result = await request<{ state?: string; message?: string; key?: string; emailed?: boolean }>('robux', {
-        ...consentBody, action, username: username.trim(), email,
+        ...consentBody, action, username: username.trim(),
       });
       if (action === 'claim' && result.key) {
         setReceipt({ key: result.key, emailed: Boolean(result.emailed) });
@@ -155,6 +164,18 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
       ) : (
         <form className="space-y-4" onSubmit={activeMethod === 'crypto' ? payWithCrypto : checkout}>
           {cancelled && <p role="status" className="text-sm text-white/75">You returned from PayPal checkout. Select a plan to start again.</p>}
+          {needsAccount && (
+            <div className="rounded-xl border border-white/20 bg-white/[0.04] p-4">
+              <p className="text-sm font-semibold text-white">Log in or sign up to continue</p>
+              <p className="mt-1 text-xs text-white/60">
+                You need a client account to buy. Sign up with your email and confirm it with the code we send you, then you will come straight back here.
+              </p>
+              <a href={'/client/login?return=' + encodeURIComponent('/reiya?plan=' + plan + '#reiya-premium')} className={primaryButton + ' mt-3 w-full'}>
+                Log in / Sign up
+              </a>
+            </div>
+          )}
+          <div className={'space-y-4' + (needsAccount ? ' pointer-events-none select-none opacity-40' : '')} aria-disabled={needsAccount}>
           <fieldset className="grid gap-2 sm:grid-cols-2" disabled={busy !== null}>
             <legend className="mb-2 text-sm font-medium text-white">Choose a plan · Free includes 10 accounts</legend>
             {plans.map(value => (
@@ -224,17 +245,9 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
               </div>
             )}
 
-            {(activeMethod !== 'robux') && prepaid && (
-              <label className="block text-sm text-white/80">Email (optional, to receive a copy of your key)
-                <input type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
-              </label>
-            )}
-            {activeMethod === 'robux' && robuxState === 'claimable' && (
-              <label className="block text-sm text-white/80">Email (optional, to receive a copy of your key)
-                <input type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" />
-              </label>
+            {activeMethod === 'crypto' && <CryptoCoins />}
+            {account.verified && account.email && (
+              <p className="text-xs text-white/55">Your key is tied to <strong className="text-white/80">{account.email}</strong> and a copy will be emailed there.</p>
             )}
 
             <label className="flex items-start gap-3 text-sm leading-relaxed text-white/80">
@@ -274,13 +287,14 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
             <a href="/reiya/policies#privacy" target="_blank" rel="noopener noreferrer"
               className="inline-block text-sm text-white/75 underline underline-offset-4">Privacy Policy</a>
           </div>
+          </div>
         </form>
       )}
 
       {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
       <div className="border-t border-white/10 pt-4 text-sm">
         <Link href="/client/dashboard" className="font-semibold text-white underline underline-offset-4">Already have Reiya Premium?</Link>
-        <p className="mt-1 text-white/70">Sign in to Seisen with the email from your PayPal receipt.</p>
+        <p className="mt-1 text-white/70">Sign in to your Seisen client account to see it.</p>
       </div>
     </div>
   );

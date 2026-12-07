@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Eye, Download, Loader2 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import ReiyaPremiumPanel from '../../components/ReiyaPremiumPanel';
 
 const TIER_COLORS: Record<string, string> = {
   weekly:   'bg-blue-500/10 text-blue-400 border-blue-500/20',
@@ -217,6 +218,8 @@ export default function OrdersPage() {
           </table>
         </div>
       </div>
+
+      <ReiyaPremiumPanel key={email ?? 'guest'} email={email} />
 
     </div>
   );

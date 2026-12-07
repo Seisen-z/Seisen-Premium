@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
+import { VERIFIED_CLIENT_EMAIL_COOKIE, readVerifiedClientEmail } from '@/lib/server/clientSession';
 import { getClientIp } from '@/lib/server/rate-limit';
 import { ReiyaPurchaseError } from '@/lib/server/reiya-purchase';
 
@@ -19,6 +20,13 @@ export async function purchaseBody(request: Request, maximum = 4096): Promise<un
   } catch {
     throw new ReiyaPurchaseError(400, 'Invalid purchase request.');
   }
+}
+
+/** Paying needs a client account: the email verified with the Resend code. It becomes the order's email (never the PayPal one). */
+export function requireClientEmail(request: NextRequest): string {
+  const email = readVerifiedClientEmail(request.cookies.get(VERIFIED_CLIENT_EMAIL_COOKIE)?.value);
+  if (!email) throw new ReiyaPurchaseError(401, 'Log in or sign up to your client account before paying.');
+  return email;
 }
 
 export function purchaseResponse(data: object, status = 200) {

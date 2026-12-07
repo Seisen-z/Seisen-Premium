@@ -5,6 +5,7 @@ import { TicketDatabase } from '@/lib/server/db';
 import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
 import { cryptoSwitchedOn } from '@/lib/premium-plans';
 import { CRYPTO_PRICING, createInvoice, nowPaymentsConfigured } from '@/lib/server/nowpayments';
+import { readCheckoutBuyer, EMAIL_NOT_VERIFIED_MESSAGE } from '@/lib/server/clientSession';
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,14 +17,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Crypto payments are not available right now.' }, { status: 503 });
     }
 
-    // Discord login is required, same as PayPal checkout.
-    let discord: { id?: string; tag?: string; email?: string | null; avatar?: string } | null = null;
-    try {
-      const raw = req.cookies.get('discord_session')?.value;
-      if (raw) discord = JSON.parse(Buffer.from(raw.includes('%') ? decodeURIComponent(raw) : raw, 'base64').toString('utf-8'));
-    } catch { /* handled below */ }
+    // Discord login is required. Only the signed, httpOnly login cookie is trusted (the plain `discord_session`
+    // cookie is readable and forgeable client-side, so it must not gate a payment).
+    const { discord, email: verifiedEmail } = readCheckoutBuyer(req.headers.get('cookie'));
     if (!discord?.id) {
-      return NextResponse.json({ error: 'Discord login is required before starting crypto checkout.' }, { status: 401 });
+      return NextResponse.json({ error: 'Please log in with Discord before paying with crypto.' }, { status: 401 });
+    }
+    // The buyer must have signed up and verified their email (Resend code) in the client portal first.
+    if (!verifiedEmail) {
+      return NextResponse.json({ error: EMAIL_NOT_VERIFIED_MESSAGE, code: 'EMAIL_NOT_VERIFIED' }, { status: 403 });
     }
 
     const body = await req.json();
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest) {
       amount: tax.totalAmount,
       orderId,
       meta: {
-        t: tier, q: quantity, d: discord.id, g: discord.tag, a: discord.avatar, e: discord.email || undefined,
+        t: tier, q: quantity, d: discord.id, g: discord.tag, a: discord.avatar, e: verifiedEmail,
       },
       description: 'Seisen Hub Premium',
       callbackUrl: origin + '/api/crypto/webhook',

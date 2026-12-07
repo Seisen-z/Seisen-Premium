@@ -278,7 +278,7 @@ function approvedPayPalUrl(raw: string | undefined): string {
   return url.href;
 }
 
-export async function createReiyaPurchase(value: unknown, ip: string, origin: string) {
+export async function createReiyaPurchase(value: unknown, ip: string, origin: string, email?: string) {
   if (!reiyaCheckoutEnabled()) throw new ReiyaPurchaseError(503, 'Reiya Premium purchases are temporarily unavailable.');
   if (!value || typeof value !== 'object' || !('plan' in value) || !isReiyaPlan(value.plan) ||
       !('accepted' in value) || value.accepted !== true ||
@@ -292,7 +292,7 @@ export async function createReiyaPurchase(value: unknown, ip: string, origin: st
   const purchaseId = randomUUID();
   const claim = randomBytes(32).toString('hex');
   await database('seisen_reiya_orders', 'POST', {
-    id: purchaseId, plan, claim_hash: digest('claim', claim),
+    id: purchaseId, plan, claim_hash: digest('claim', claim), payer_email: email ?? null,
     legal_consent: {
       version: REIYA_TERMS_VERSION, accepted: true, plan, amount: REIYA_PLANS[plan].amount,
       currency: 'EUR', accepted_at: new Date().toISOString(), request_hash: digest('consent', ip),
@@ -463,7 +463,8 @@ async function fulfillPaidOrder(order: Order) {
   }
   const expires = await expiresAt(subscription, order.plan);
   const payer = payerInfo(subscription);
-  await database(path, 'PATCH', payer);
+  // Keep the email the buyer verified in the client portal; the PayPal account email is not stored.
+  await database(path, 'PATCH', { payer_id: payer.payer_id });
   const proposedKey = 'REIYA-P-' + randomBytes(32).toString('hex').toUpperCase();
   await database('rpc/seisen_reiya_fulfill', 'POST', {
     p_order: order.id, p_subscription: subscriptionId, p_key_hash: digest('license', proposedKey),
@@ -475,7 +476,7 @@ async function fulfillPaidOrder(order: Order) {
     throw new ReiyaPurchaseError(409, 'The activation key is unavailable for this purchase.');
   }
   const key = unseal(fulfilled.key_ciphertext, 'delivery:' + order.id);
-  return { order: fulfilled, email: payer.payer_email, key };
+  return { order: fulfilled, email: fulfilled.payer_email ?? null, key };
 }
 
 

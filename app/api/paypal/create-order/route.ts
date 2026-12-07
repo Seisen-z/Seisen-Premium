@@ -4,28 +4,23 @@ import { VatCalculator } from '@/lib/server/vat';
 import { TicketDatabase } from '@/lib/server/db';
 import { PREMIUM_PLANS } from '@/lib/premium-plans';
 import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
+import { readCheckoutBuyer, EMAIL_NOT_VERIFIED_MESSAGE } from '@/lib/server/clientSession';
 
 export async function POST(req: NextRequest) {
   try {
         const limitResult = rateLimit(`paypal:create-order:${getClientIp(req)}`, 8, 60_000);
         if (!limitResult.allowed) return rateLimitResponse(limitResult);
 
-        // Require Discord auth before starting PayPal checkout.
-        const rawSession = req.cookies.get('discord_session')?.value;
-        if (!rawSession) {
+        // Require a signed Discord login AND an email verified in the client portal before any payment starts.
+        const buyer = readCheckoutBuyer(req.headers.get('cookie'));
+        if (!buyer.discord?.id) {
             return NextResponse.json(
                 { error: 'Discord login is required before starting PayPal checkout.' },
                 { status: 401 }
             );
         }
-
-        try {
-            JSON.parse(Buffer.from(decodeURIComponent(rawSession), 'base64').toString('utf-8'));
-        } catch {
-            return NextResponse.json(
-                { error: 'Invalid Discord session. Please log in with Discord again.' },
-                { status: 401 }
-            );
+        if (!buyer.email) {
+            return NextResponse.json({ error: EMAIL_NOT_VERIFIED_MESSAGE, code: 'EMAIL_NOT_VERIFIED' }, { status: 403 });
         }
 
     const body = await req.json();

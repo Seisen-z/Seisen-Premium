@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { normalizeClientEmail, verifiedClientEmailCookie, VERIFIED_CLIENT_EMAIL_COOKIE } from '@/lib/server/clientSession';
+import { normalizeClientEmail, readVerifiedClientEmail, verifiedClientEmailCookie, VERIFIED_CLIENT_EMAIL_COOKIE } from '@/lib/server/clientSession';
 import { DISCORD_AUTH_COOKIE, DISCORD_AUTH_TTL_SECONDS, signValue } from '@/lib/server/clientSession';
 
 export async function GET(req: NextRequest) {
@@ -104,9 +104,13 @@ export async function GET(req: NextRequest) {
       { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: DISCORD_AUTH_TTL_SECONDS, path: '/' }
     );
 
-    const verifiedEmail = user.verified === true ? normalizeClientEmail(user.email) : null;
-    if (verifiedEmail) response.cookies.set(verifiedClientEmailCookie(verifiedEmail));
-    else response.cookies.delete(VERIFIED_CLIENT_EMAIL_COOKIE);
+    // Keep an email the buyer already verified with the Resend code (they verify first, then connect Discord).
+    // Only when they have none does a Discord-verified email count.
+    const alreadyVerified = readVerifiedClientEmail(req.cookies.get(VERIFIED_CLIENT_EMAIL_COOKIE)?.value);
+    if (!alreadyVerified) {
+      const verifiedEmail = user.verified === true ? normalizeClientEmail(user.email) : null;
+      if (verifiedEmail) response.cookies.set(verifiedClientEmailCookie(verifiedEmail));
+    }
 
     return response;
   } catch (err: any) {

@@ -20,6 +20,8 @@ export default function ReiyaPremiumPanel({ email }: { email: string | null }) {
   const [keyRecoveryAvailable, setKeyRecoveryAvailable] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<string | null>(null);
   const [recovery, setRecovery] = useState<{ orderId: string; message: string; error: boolean } | null>(null);
+  const [keys, setKeys] = useState<Record<string, string>>({});
+  const [copiedOrder, setCopiedOrder] = useState<string | null>(null);
 
   useEffect(() => {
     const request = new AbortController();
@@ -28,7 +30,7 @@ export default function ReiyaPremiumPanel({ email }: { email: string | null }) {
       try {
         const response = await fetch('/api/client/reiya', { cache: 'no-store', signal: request.signal });
         if (response.status === 401) {
-          setMessage('Sign out and sign in with the email from your PayPal receipt to see your Reiya purchases.');
+          setMessage('Sign out and sign in with the email you bought Reiya Premium with to see your purchases.');
           return;
         }
         if (!response.ok) throw Error();
@@ -46,6 +48,37 @@ export default function ReiyaPremiumPanel({ email }: { email: string | null }) {
     return () => request.abort();
   }, [email]);
 
+  async function showKey(orderId: string) {
+    if (pendingOrder) return;
+    setPendingOrder(orderId);
+    setRecovery(null);
+    try {
+      const response = await fetch('/api/client/reiya', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, action: 'reveal' }), cache: 'no-store',
+      });
+      const data = await response.json();
+      if (!response.ok || typeof data.key !== 'string') {
+        throw Error(typeof data.error === 'string' ? data.error : 'Could not load your key.');
+      }
+      setKeys(current => ({ ...current, [orderId]: data.key }));
+    } catch (error) {
+      setRecovery({ orderId, message: error instanceof Error ? error.message : 'Could not load your key.', error: true });
+    } finally {
+      setPendingOrder(null);
+    }
+  }
+
+  async function copyKey(orderId: string) {
+    try {
+      await navigator.clipboard.writeText(keys[orderId]);
+      setCopiedOrder(orderId);
+      setTimeout(() => setCopiedOrder(current => (current === orderId ? null : current)), 2000);
+    } catch {
+      setRecovery({ orderId, message: 'Select and copy the key manually.', error: true });
+    }
+  }
+
   async function emailKey(orderId: string) {
     if (pendingOrder) return;
     setPendingOrder(orderId);
@@ -59,7 +92,7 @@ export default function ReiyaPremiumPanel({ email }: { email: string | null }) {
       if (!response.ok || data.emailed !== true) {
         throw Error(typeof data.error === 'string' ? data.error : 'Could not email your key.');
       }
-      setRecovery({ orderId, message: 'Key sent to your PayPal email.', error: false });
+      setRecovery({ orderId, message: 'Key sent to your account email.', error: false });
     } catch (error) {
       setRecovery({ orderId, message: error instanceof Error ? error.message : 'Could not email your key.', error: true });
     } finally {
@@ -91,6 +124,23 @@ export default function ReiyaPremiumPanel({ email }: { email: string | null }) {
                 ) : <span />}
                 <div className="space-y-2">
                   <p className={purchase.status === 'Active' ? 'text-[var(--accent)]' : 'text-white/70'}>{purchase.status}</p>
+                  {purchase.status === 'Active' && (keys[purchase.id] ? (
+                    <div className="space-y-2">
+                      <input readOnly aria-label="Reiya Premium key" value={keys[purchase.id]} onFocus={event => event.target.select()}
+                        className="w-full min-w-[16rem] rounded-lg border border-white/15 bg-black/30 px-3 py-2 font-mono text-xs text-white" />
+                      <div className="flex gap-2">
+                        <button type="button" className="rounded-lg border border-white/20 px-3 py-2 font-medium text-white hover:bg-white/10"
+                          onClick={() => void copyKey(purchase.id)}>{copiedOrder === purchase.id ? 'Copied' : 'Copy key'}</button>
+                        <button type="button" className="rounded-lg border border-white/20 px-3 py-2 font-medium text-white/70 hover:bg-white/10"
+                          onClick={() => setKeys(current => { const next = { ...current }; delete next[purchase.id]; return next; })}>Hide</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" className="rounded-lg border border-white/20 px-3 py-2 font-medium text-white hover:bg-white/10 disabled:opacity-50"
+                      disabled={pendingOrder !== null} onClick={() => void showKey(purchase.id)}>
+                      {pendingOrder === purchase.id ? 'Loading…' : 'Show my key'}
+                    </button>
+                  ))}
                   {purchase.status === 'Active' && keyRecoveryAvailable && (
                     <button type="button" className="rounded-lg border border-white/20 px-3 py-2 font-medium text-white hover:bg-white/10 disabled:opacity-50"
                       disabled={pendingOrder !== null} onClick={() => void emailKey(purchase.id)}>

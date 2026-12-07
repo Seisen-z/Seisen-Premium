@@ -1,6 +1,7 @@
 'use client';
 
 import { cryptoSwitchedOn } from '@/lib/premium-plans';
+import CryptoCoins from '@/components/checkout/CryptoCoins';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -123,6 +124,8 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
   );
   const [methodStocks, setMethodStocks]       = useState<Record<string, Record<string, number>>>({});
   const [discordSession, setDiscordSession]   = useState<DiscordSession | null>(null);
+  // Whether the buyer has verified an email (Resend code) in the client portal; required before PayPal/crypto payments.
+  const [emailStatus, setEmailStatus]           = useState<{ loaded: boolean; verified: boolean }>({ loaded: false, verified: false });
   const [tosAccepted, setTosAccepted]         = useState(false);
   const [noRefundAccepted, setNoRefundAccepted] = useState(false);
   const [tosTimer, setTosTimer]               = useState(5);
@@ -146,6 +149,10 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
     const session = readDiscordSession();
     setDiscordSession(session);
     if (session?.email) setRobuxEmail(session.email);
+    fetch('/api/auth/checkout-status', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(s => setEmailStatus({ loaded: true, verified: Boolean(s?.emailVerified) }))
+      .catch(() => setEmailStatus({ loaded: true, verified: false }));
   }, []);
 
   const robloxNameValid = /^[A-Za-z0-9_]{3,20}$/.test(robloxName.trim());
@@ -237,7 +244,7 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
     if (!orderId) return;
     router.replace(`${basePath}?plan=${planKey}`, { scroll: false });
     setIsProcessing(true);
-    setStatusModal({ isOpen: true, type: 'success', title: 'Waiting for payment', message: 'Waiting for the network to confirm your payment. This can take a few minutes. Keep this page open; your key will also be emailed.' });
+    setStatusModal({ isOpen: true, type: 'success', title: 'Waiting for payment', message: 'Waiting for the network to confirm your payment. This can take a few minutes. Keep this page open; your key will also be emailed and sent to your Discord DMs.' });
     let tries = 0;
     const timer = setInterval(async () => {
       tries++;
@@ -264,7 +271,7 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
       } catch { /* keep polling */ }
       if (tries >= 120) {
         clearInterval(timer);
-        setStatusModal({ isOpen: true, type: 'error', title: 'Still waiting', message: `We have not received confirmation yet. If you already paid, your key will be emailed once it confirms, or contact support with order ID ${orderId}.` });
+        setStatusModal({ isOpen: true, type: 'error', title: 'Still waiting', message: `We have not received confirmation yet. If you already paid, your key will be emailed and sent to your Discord DMs once it confirms, or contact support with order ID ${orderId}.` });
         setIsProcessing(false);
       }
     }, 5000);
@@ -291,7 +298,9 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
   const currentStock = methodStocks[planKey]?.[paymentMethod === 'crypto' ? 'paypal' : paymentMethod] ?? null;
   const isOutOfStock = currentStock === 0;
   const robuxReady    = paymentMethod !== 'robux' || robuxStarted;
-  const canPay       = !!discordSession && robuxReady && tosAccepted && noRefundAccepted && tosTimer === 0 && !isProcessing && !isOutOfStock;
+  const emailOk      = paymentMethod === 'robux' || emailStatus.verified;
+  const needsAccount = emailStatus.loaded && !emailOk;
+  const canPay       = !!discordSession && emailOk && robuxReady && tosAccepted && noRefundAccepted && tosTimer === 0 && !isProcessing && !isOutOfStock;
   const stockDisplay = currentStock === null ? null
     : currentStock === 0  ? { text: 'Out of stock',               color: '#f87171', bg: 'rgba(239,68,68,0.1)',    border: 'rgba(239,68,68,0.2)' }
     : currentStock <= 10  ? { text: 'Low stock',                  color: '#fbbf24', bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.15)' }
@@ -429,7 +438,7 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
 
   const handleDiscordLogout = () => {
     document.cookie = 'discord_session=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-    fetch('/api/auth/discord/logout', { method: 'POST' }).catch(() => {});
+    fetch('/api/auth/discord/logout?keepEmail=1', { method: 'POST' }).catch(() => {});
     setDiscordSession(null);
     setRobuxStarted(false);
     setRobuxState(null);
@@ -589,6 +598,27 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
               )}
             </div>
           )}
+
+          {/* Client account gate: the one check, before anything else (Discord login, terms and payment come after) */}
+          {needsAccount && (
+            <div className="rounded-2xl p-5" style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.12)' }}>
+              <p className="text-xs font-semibold text-white mb-1">Log in or sign up to continue</p>
+              <p className="text-xs mb-3" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                You need a client account to buy. Sign up with your email and confirm it with the code we send you, then you will come straight back here.
+              </p>
+              <a
+                href={`/client/login?return=${encodeURIComponent(returnUrl)}`}
+                className="block w-full text-center py-2.5 rounded-xl text-sm font-semibold text-black"
+                style={{ backgroundColor: plan.cardColor }}
+              >
+                Log in / Sign up
+              </a>
+            </div>
+          )}
+
+          <div className={(embedded ? 'space-y-2.5' : 'space-y-4') + (needsAccount ? ' pointer-events-none select-none opacity-40' : '')} aria-disabled={needsAccount}>
+
+          {paymentMethod === 'crypto' && <CryptoCoins />}
 
           {/* Discord Gate */}
           <div className="rounded-2xl p-5" style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
@@ -777,8 +807,9 @@ export function CheckoutPanel({ plan: planKey, method, basePath = '/checkout', e
           </button>
 
           <p className="text-center text-xs" style={{ color: 'rgba(255,255,255,0.2)' }}>
-            Secured by PayPal & Roblox · Protected by Discord verification
+            Secured by PayPal{CRYPTO_ENABLED ? ', NOWPayments' : ''} & Roblox · Protected by Discord verification
           </p>
+          </div>
         </div>
       </div>
 

@@ -65,3 +65,24 @@ export async function recoverReiyaKey(email: string, id: string): Promise<void> 
     throw new ReiyaPurchaseError(503, 'Key recovery by email is temporarily unavailable.');
   }
 }
+
+/** Returns the activation key to the verified account that bought it, so it can be shown and copied in the client portal. */
+export async function revealReiyaKey(email: string, id: string): Promise<string> {
+  await limit('key-reveal:' + email, 10, 60 * 60);
+  const query = new URLSearchParams({
+    id: 'eq.' + id,
+    payer_email: 'eq.' + email,
+    select: purchaseFields + ',payer_email,key_ciphertext',
+    limit: '1',
+  });
+  const [order] = await database<Array<PremiumOrder & { payer_email: string; key_ciphertext: string | null }>>(
+    'seisen_reiya_orders?' + query.toString(),
+  );
+  if (!order || order.payer_email !== email || !order.key_ciphertext || purchaseStatus(order) !== 'Active') {
+    throw new ReiyaPurchaseError(404, 'No active Reiya Premium key was found for this purchase.');
+  }
+  const key = unseal(order.key_ciphertext, 'delivery:' + order.id);
+  if (!/^REIYA-P-[A-F0-9]{64}$/.test(key)) throw new ReiyaPurchaseError(503, 'This key is temporarily unavailable.');
+  return key;
+}
+

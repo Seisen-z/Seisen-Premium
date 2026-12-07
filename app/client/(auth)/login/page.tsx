@@ -18,11 +18,25 @@ export default function LoginPage() {
   const { login, isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
+  // Coming from checkout (?return=/premium...): remember where to go back to, and show the email sign-up form
+  // even if they are already logged in, because paying needs an email verified with the code.
+  const [fromCheckout] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const ret = new URLSearchParams(window.location.search).get('return');
+    return Boolean(ret && ret.startsWith('/') && !ret.startsWith('//'));
+  });
   useEffect(() => {
-    if (!isLoading && isAuthenticated) router.push('/client/dashboard');
-  }, [isLoading, isAuthenticated, router]);
+    if (!fromCheckout) return;
+    sessionStorage.setItem('seisen_return', new URLSearchParams(window.location.search).get('return') || '');
+  }, [fromCheckout]);
 
   useEffect(() => {
+    if (fromCheckout) return;
+    if (!isLoading && isAuthenticated) router.push('/client/dashboard');
+  }, [isLoading, isAuthenticated, router, fromCheckout]);
+
+  useEffect(() => {
+    if (fromCheckout) return;
     const ds = readDiscordSession();
     if (ds) {
       const identifier = ds.email || `discord:${ds.id}`;
@@ -30,7 +44,7 @@ export default function LoginPage() {
       localStorage.setItem('client_auth', 'true');
       router.push('/client/dashboard');
     }
-  }, [router]);
+  }, [router, fromCheckout]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

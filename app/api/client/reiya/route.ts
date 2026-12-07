@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { REIYA_PURCHASE_ID } from '@/lib/reiya-purchase';
 import { VERIFIED_CLIENT_EMAIL_COOKIE, readVerifiedClientEmail } from '@/lib/server/clientSession';
-import { loadReiyaPurchases, recoverReiyaKey } from '@/lib/server/reiya-client';
+import { loadReiyaPurchases, recoverReiyaKey, revealReiyaKey } from '@/lib/server/reiya-client';
 import { canEmailReiyaKey, reiyaStorageConfigured } from '@/lib/server/reiya-purchase';
 import { purchaseBody, purchaseError, purchaseResponse } from '@/lib/server/reiya-purchase-http';
 
@@ -34,6 +34,9 @@ export async function POST(request: NextRequest) {
     const orderId = body && typeof body === 'object' && 'orderId' in body ? body.orderId : undefined;
     if (typeof orderId !== 'string' || !REIYA_PURCHASE_ID.test(orderId)) {
       return purchaseResponse({ error: 'Select a valid Reiya Premium purchase.' }, 400);
+    }
+    if (body && typeof body === 'object' && 'action' in body && body.action === 'reveal') {
+      return purchaseResponse({ key: await revealReiyaKey(email, orderId) });
     }
     await recoverReiyaKey(email, orderId);
     return purchaseResponse({ emailed: true });

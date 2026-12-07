@@ -78,7 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsAuthenticated(true);
         localStorage.setItem('client_email', email);
         localStorage.setItem('client_auth', 'true');
-        router.push('/client/dashboard');
+        // Buyers sent here from checkout go straight back to it once their email is verified.
+        const back = sessionStorage.getItem('seisen_return');
+        sessionStorage.removeItem('seisen_return');
+        router.push(back && back.startsWith('/') && !back.startsWith('//') ? back : '/client/dashboard');
         return { success: true };
       }
       return { success: false, error: data.error };

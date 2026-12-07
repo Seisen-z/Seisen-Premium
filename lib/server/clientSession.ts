@@ -74,7 +74,7 @@ export function readRobuxOrder(cookieHeader: string | null): RobuxOrder | null {
 
 export function normalizeClientEmail(value: unknown): string | null {
   const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  return email.length <= 254 && /^[^s@]+@[^s@]+.[^s@]+$/.test(email) ? email : null;
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
 export function verifiedClientEmailCookie(email: string) {
@@ -94,3 +94,14 @@ export function readVerifiedClientEmail(raw: string | undefined): string | null 
   if (session?.purpose !== 'client_email' || !Number.isSafeInteger(session.exp)) return null;
   return normalizeClientEmail(session.email);
 }
+
+/** Who is paying: the signed Discord login plus the email they verified with the Resend code in the client portal. */
+export function readCheckoutBuyer(cookieHeader: string | null) {
+  return {
+    discord: readDiscordAuth(cookieHeader),
+    email: readVerifiedClientEmail(readCookie(cookieHeader, VERIFIED_CLIENT_EMAIL_COOKIE)),
+  };
+}
+
+export const EMAIL_NOT_VERIFIED_MESSAGE = 'Sign up and verify your email in the client portal before paying.';
+

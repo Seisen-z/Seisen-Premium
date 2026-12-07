@@ -4,6 +4,7 @@ import { createJunkieFromEnv } from '@/lib/server/junkie';
 import { TicketDatabase } from '@/lib/server/db';
 import { fulfillOrder } from '@/lib/server/fulfillment';
 import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
+import { readCheckoutBuyer } from '@/lib/server/clientSession';
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,6 +23,11 @@ export async function POST(req: NextRequest) {
         discordUser = JSON.parse(Buffer.from(normalizedSession, 'base64').toString('utf-8'));
       }
     } catch { /* non-fatal */ }
+
+    // The order is tied to the email the buyer verified in the client portal, never the PayPal account email.
+    const buyer = readCheckoutBuyer(req.headers.get('cookie'));
+    const buyerEmail = buyer.email || '';
+    if (buyer.discord?.id) discordUser = { ...buyer.discord, email: buyer.discord.email ?? null };
 
     if (!orderID) {
         return NextResponse.json({ error: 'Order ID required' }, { status: 400 });
@@ -76,12 +82,13 @@ export async function POST(req: NextRequest) {
                 currency: paymentInfo.currency,
                 currencySymbol: '€',
                 payerId: paymentInfo.payerId,
-                customerEmail: paymentInfo.payerEmail,
+                customerEmail: buyerEmail,
                 discordId: discordUser?.id,
                 discordTag: discordUser?.tag,
                 discordAvatar: discordUser?.avatar,
                 providerLabel: 'PayPal (Cart)',
                 embedColor: 0xfbbf24,
+                deliverViaDiscord: true,
                 junkie,
             });
             allKeys.push(...result.keys);
@@ -94,7 +101,7 @@ export async function POST(req: NextRequest) {
             transactionId: paymentInfo.transactionId,
             keys: allKeys,
             quantity: totalQty,
-            payerEmail: paymentInfo.payerEmail,
+            payerEmail: buyerEmail,
             payerName: paymentInfo.payerName,
             payerId: paymentInfo.payerId,
             createTime: paymentInfo.createTime,
@@ -129,12 +136,13 @@ export async function POST(req: NextRequest) {
         currency: paymentInfo.currency,
         currencySymbol: '€',
         payerId: paymentInfo.payerId,
-        customerEmail: paymentInfo.payerEmail,
+        customerEmail: buyerEmail,
         discordId: discordUser?.id,
         discordTag: discordUser?.tag,
         discordAvatar: discordUser?.avatar,
         providerLabel: 'PayPal',
         embedColor: 0xfbbf24,
+        deliverViaDiscord: true,
         junkie,
     });
 

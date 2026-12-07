@@ -1,7 +1,7 @@
 import { TicketDatabase } from './db';
 import { JunkieKeySystem, JunkieResponse } from './junkie';
 import { EmailService } from './email';
-import { sendDiscordWebhook } from './discord';
+import { sendDiscordWebhook, sendDiscordDM } from './discord';
 
 const VALIDITY_MAP: Record<string, number> = { weekly: 168, monthly: 720, quarterly: 2160, semiannual: 4320, annual: 8760, annual_weekly: 8760, lifetime: 0 };
 const KEY_ATTEMPTS = 3;
@@ -25,6 +25,10 @@ export interface FulfillOrderParams {
     providerLabel: string;
     embedColor: number;
     junkie: JunkieKeySystem;
+    /** Extra fields for the owner notification, e.g. which coin a crypto customer paid with. */
+    extraFields?: { name: string; value: string; inline?: boolean }[];
+    /** Send the key to the buyer's Discord DMs instead of emailing it. */
+    deliverViaDiscord?: boolean;
 }
 
 export interface FulfillOrderResult {
@@ -106,6 +110,7 @@ async function notifyDiscord(params: FulfillOrderParams, amount: number, keys: s
                 { name: 'Quantity',       value: String(quantity),    inline: true },
                 { name: 'Transaction ID', value: transactionId,       inline: false },
                 { name: 'Customer Email', value: customerEmail || 'N/A', inline: false },
+                ...(params.extraFields ?? []),
                 { name: '🎮 Discord',    value: discordTag
                     ? `${discordTag} (ID: \`${discordId}\`)`
                     : '⚠️ Not linked',                                inline: false },
@@ -114,6 +119,20 @@ async function notifyDiscord(params: FulfillOrderParams, amount: number, keys: s
             timestamp: new Date().toISOString(),
         }]
     );
+}
+
+/** Delivers keys to the buyer: always by email when we have one, plus a Discord DM when requested (keys also stay on their client page). */
+async function deliverKeys(emailService: EmailService, params: FulfillOrderParams, keys: string[]) {
+    if (keys.length === 0) return;
+    if (params.customerEmail) void emailService.sendKeyEmail(params.customerEmail, keys[0], params.tier, params.transactionId);
+    if (params.deliverViaDiscord && params.discordId) {
+        const lines = keys.map((k, i) => `**Key${keys.length > 1 ? ` ${i + 1}` : ''}:** ||${k}||`).join('\n');
+        const sent = await sendDiscordDM(
+            params.discordId,
+            `✅ **Payment received, thank you!**\nYour ${params.tier} premium key (order \`${params.transactionId}\`):\n${lines}\n\nYou can also find it any time under Orders in your client portal.`,
+        );
+        if (!sent) console.warn(`Could not DM key for ${params.transactionId}; it is still available by email and on the client page.`);
+    }
 }
 
 /**
@@ -165,9 +184,7 @@ export async function fulfillOrder(db: TicketDatabase, params: FulfillOrderParam
         // The claimant hasn't finished (or failed) — fill in keys without re-decrementing stock.
         const { allKeys, lastKeyResult } = await issueKeys(junkie, tier, quantity, validity, customerEmail, amountPerUnit, currency, transactionId, discordId);
         await db.updatePaymentKeys(transactionId, allKeys, allKeys.length > 0 ? 'completed' : 'key_failed');
-        if (allKeys.length > 0) {
-            void emailService.sendKeyEmail(customerEmail, allKeys[0], tier, transactionId);
-        }
+        await deliverKeys(emailService, params, allKeys);
         return {
             success: allKeys.length > 0, transactionId, tier, amount, currency, keys: allKeys, quantity, payerEmail: customerEmail, payerId,
             junkieError: allKeys.length > 0 ? null : (lastKeyResult?.error || 'No keys generated'),
@@ -188,9 +205,7 @@ export async function fulfillOrder(db: TicketDatabase, params: FulfillOrderParam
     const { allKeys, lastKeyResult } = await issueKeys(junkie, tier, quantity, validity, customerEmail, amountPerUnit, currency, transactionId, discordId);
     await db.updatePaymentKeys(transactionId, allKeys, allKeys.length > 0 ? 'completed' : 'key_failed');
 
-    if (allKeys.length > 0) {
-        void emailService.sendKeyEmail(customerEmail, allKeys[0], tier, transactionId);
-    }
+    await deliverKeys(emailService, params, allKeys);
 
     await notifyDiscord(params, amount, allKeys);
 
