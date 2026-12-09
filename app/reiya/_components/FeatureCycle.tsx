@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Cloud, HardDrive, History, Users } from 'lucide-react';
 
 const FEATURES = [
-  { Icon: Users, title: '50 accounts', text: 'Keep up to 50 Roblox accounts in one place, twice what Pro holds.' },
+  { Icon: Users, title: 'Unlimited accounts', text: 'Keep as many Roblox accounts as you like in one place. Pro stops at 50.' },
   { Icon: Cloud, title: 'Cloud everything', text: 'Your accounts, games and settings are encrypted on your PC, then backed up to the cloud.' },
   { Icon: HardDrive, title: 'Restore anywhere', text: 'New PC? Activate your key and restore everything in a click. One key works on up to three computers.' },
   { Icon: History, title: 'Five restore points', text: 'Reiya keeps your five latest backups, so you can roll back if something goes wrong.' },

@@ -10,7 +10,7 @@ export default function ReiyaPolicies() {
       <h1 className="text-4xl font-semibold text-white">Reiya Premium policies</h1>
       <section id="terms" className="scroll-mt-24 space-y-2">
         <h2 className="text-2xl font-semibold text-white">Subscription terms</h2>
-        <p>Seisen Premium offers two monthly Reiya subscriptions: Pro (€4.99 per month, up to 25 saved accounts) and Business (€9.99 per month, up to 50 saved accounts with encrypted cloud backup and restore). PayPal shows the amount and billing interval before approval and renews your subscription monthly until you cancel. A key can be activated on up to three computers while paid access is active.</p>
+        <p>Seisen Premium offers two monthly Reiya subscriptions: Pro (€4.99 per month, up to 50 saved accounts) and Business (€9.99 per month, unlimited saved accounts with encrypted cloud backup and restore). PayPal shows the amount and billing interval before approval and renews your subscription monthly until you cancel. A key can be activated on up to three computers while paid access is active.</p>
       </section>
       <section id="refunds" className="scroll-mt-24 space-y-2">
         <h2 className="text-2xl font-semibold text-white">Refunds and cancellation</h2>

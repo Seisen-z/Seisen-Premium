@@ -18,6 +18,7 @@ interface Session { license_id: string; device_hash: string; seisen_reiya_licens
 /** Plan details the desktop app uses to set the account limit and cloud backup. */
 function planFields(orderPlan: string | undefined) {
   const plan = reiyaTier(orderPlan);
+  // account_limit is null for an unlimited plan
   return { plan, account_limit: REIYA_PLANS[plan].accounts, cloud: REIYA_PLANS[plan].cloud };
 }
 

@@ -16,7 +16,7 @@ import { reiyaBody, reiyaHeading } from './_components/fonts';
 
 export const metadata: Metadata = {
   title: 'Reiya Account Manager',
-  description: 'Reiya is a free Windows app to manage, launch and back up all your Roblox accounts. Pro holds 25 accounts; Business holds 50 with encrypted cloud backup.',
+  description: 'Reiya is a free Windows app to manage, launch and back up all your Roblox accounts. Pro holds 50 accounts; Business has no account limit and adds encrypted cloud backup.',
   alternates: { canonical: '/reiya' },
 };
 
@@ -36,9 +36,9 @@ async function liveStats() {
 }
 
 const FAQ = [
-  { q: 'Is Reiya free?', a: 'Yes. Reiya is free for up to 10 accounts, with every launcher, Hub, Bootstrapper and Utilities feature included. Pro and Business only raise the account limit and add cloud backup.' },
+  { q: 'Is Reiya free?', a: 'Yes. Reiya is free for up to 20 accounts, with every launcher, Hub, Bootstrapper and Utilities feature included. Pro and Business only raise the account limit and add cloud backup.' },
   { q: 'Is it safe to store my accounts in Reiya?', a: 'Your accounts stay on your PC. Reiya encrypts them with AES-256-GCM, and the key is protected by Windows (DPAPI), so only your Windows user can unlock it. You can also lock the vault with your own password. Business backups are encrypted on your PC before they are uploaded.' },
-  { q: "What's the difference between Pro and Business?", a: 'Pro (€4.99/month) holds up to 25 accounts. Business (€9.99/month) holds up to 50 accounts and adds encrypted cloud backup and restore, so you can move to another PC without starting over.' },
+  { q: "What's the difference between Pro and Business?", a: 'Pro (€4.99/month) holds up to 50 accounts. Business (€9.99/month) has no account limit and adds encrypted cloud backup and restore, so you can move to another PC without starting over.' },
   { q: 'Can I use my key on more than one PC?', a: 'Yes. One Pro or Business key can be activated on up to three computers.' },
   { q: 'What happens if I cancel or downgrade?', a: 'Cancel any time in PayPal; your plan stays active until the end of the month you paid for. Accounts you already saved are never deleted. You just cannot add more than your plan allows.' },
   { q: 'How do updates work?', a: 'Reiya checks for updates every hour and downloads them in the background. When one is ready, press Restart Reiya and it installs in a few seconds. Every update is signed and checked before it installs.' },
@@ -119,7 +119,7 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
           <p className="mt-5 leading-relaxed text-white/75">
             Juggling Roblox accounts shouldn&apos;t mean logging in and out all day. We built Reiya so you can keep every account a click away, run them side by side, and never lose them when you switch PCs.
           </p>
-          <p className="mt-4 leading-relaxed text-white/75">Free for up to 10 accounts, in 9 languages.</p>
+          <p className="mt-4 leading-relaxed text-white/75">Free for up to 20 accounts, in 9 languages.</p>
           <a href={downloadHref} className="mt-8 inline-flex items-center gap-2.5 rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-white/85">
             <Download size={16} aria-hidden="true" /> Download for Windows
           </a>
@@ -195,8 +195,8 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
             </p>
             <div className="mt-8 grid grid-cols-2 gap-2">
               {[
-                [Users, 'Free', '10 accounts'], [Layers, 'Pro', '25 accounts'],
-                [Cloud, 'Business', '50 + cloud'], [Languages, 'Languages', '9 built in'],
+                [Users, 'Free', '20 accounts'], [Layers, 'Pro', '50 accounts'],
+                [Cloud, 'Business', 'Unlimited + cloud'], [Languages, 'Languages', '9 built in'],
                 [KeyRound, 'One key', 'Up to 3 PCs'], [ShieldCheck, 'Updates', 'Signed'],
               ].map(([Icon, title, sub]) => {
                 const I = Icon as typeof Users;
@@ -286,7 +286,7 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
             {[
               stats.online !== null ? [String(stats.online), 'Online right now', true] : null,
               stats.rating ? [stats.rating.average.toFixed(1) + ' ★', stats.rating.count + ' rating' + (stats.rating.count === 1 ? '' : 's'), true] : null,
-              ['50', 'Accounts on Business', false],
+              ['∞', 'Accounts on Business', false],
               ['9', 'Languages', false],
               ['3', 'PCs per key', false],
               ['€0', 'To get started', false],
@@ -316,7 +316,7 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] text-white/75">
                   <tr><td className="px-4 py-3 text-white/55">Price</td><td className="px-3">€0</td><td className="px-3">€{REIYA_PLANS.pro.amount}/mo</td><td className="px-3">€{REIYA_PLANS.business.amount}/mo</td></tr>
-                  <tr><td className="px-4 py-3 text-white/55">Accounts</td><td className="px-3">10</td><td className="px-3">{REIYA_PLANS.pro.accounts}</td><td className="px-3">{REIYA_PLANS.business.accounts}</td></tr>
+                  <tr><td className="px-4 py-3 text-white/55">Accounts</td><td className="px-3">20</td><td className="px-3">{REIYA_PLANS.pro.accounts}</td><td className="px-3">{REIYA_PLANS.business.accounts ?? 'Unlimited'}</td></tr>
                   <tr><td className="px-4 py-3 text-white/55">All app features</td><Yes /><Yes /><Yes /></tr>
                   <tr><td className="px-4 py-3 text-white/55">Cloud backup &amp; restore</td><No /><No /><Yes /></tr>
                   <tr><td className="px-4 py-3 text-white/55">PCs per key</td><td className="px-3">-</td><td className="px-3">3</td><td className="px-3">3</td></tr>

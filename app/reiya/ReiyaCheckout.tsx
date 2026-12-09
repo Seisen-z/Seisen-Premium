@@ -7,8 +7,8 @@ import { REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_TERMS_VERSION, type ReiyaPa
 
 const plans = ['pro', 'business'] as const;
 const FEATURES: Record<ReiyaPlan, string[]> = {
-  pro: ['Up to 25 saved Roblox accounts', 'Everything in Free'],
-  business: ['Up to 50 saved Roblox accounts', 'Encrypted cloud backup', 'Restore on another PC'],
+  pro: ['Up to 50 saved Roblox accounts', 'Everything in Free'],
+  business: ['Unlimited saved Roblox accounts', 'Encrypted cloud backup', 'Restore on another PC'],
 };
 const primaryButton = 'inline-flex items-center justify-center rounded-full bg-white px-5 py-3 font-semibold text-black hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-45';
 
@@ -177,7 +177,7 @@ export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, ca
           )}
           <div className={'space-y-4' + (needsAccount ? ' pointer-events-none select-none opacity-40' : '')} aria-disabled={needsAccount}>
           <fieldset className="grid gap-2 sm:grid-cols-2" disabled={busy !== null}>
-            <legend className="mb-2 text-sm font-medium text-white">Choose a plan · Free includes 10 accounts</legend>
+            <legend className="mb-2 text-sm font-medium text-white">Choose a plan · Free includes 20 accounts</legend>
             {plans.map(value => (
               <label key={value} className={
                 'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-white transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white/60 ' +
