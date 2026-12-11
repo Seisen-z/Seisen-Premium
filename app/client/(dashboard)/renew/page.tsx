@@ -246,7 +246,7 @@ function RenewContent() {
                   )}
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-2xl font-bold text-white">€6</p>
+                  <p className="text-2xl font-bold text-white">€11.99</p>
                   <p className="text-xs text-[#555]">one-time</p>
                 </div>
               </div>
@@ -265,7 +265,7 @@ function RenewContent() {
                 ) : (
                   <>
                     <RefreshCw className="w-4 h-4" />
-                    Renew with PayPal — €6
+                    Renew with PayPal — €11.99
                   </>
                 )}
               </button>

@@ -59,7 +59,7 @@ export default function Image() {
 
         {/* Subtitle */}
         <div style={{ fontSize: '22px', color: 'rgba(244, 240, 226,0.45)', lineHeight: 1.6, maxWidth: '560px', marginBottom: 'auto' }}>
-          Every script, zero checkpoints. 1, 3, 6 or 12 months — one-time payment.
+          Every script, zero checkpoints. Weekly, monthly or lifetime — one-time payment.
         </div>
 
         {/* Bottom features */}

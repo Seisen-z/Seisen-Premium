@@ -1,5 +1,6 @@
 'use client';
 
+import { isPremiumPlan } from '@/lib/premium-plans';
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 
 export type CartItem = {
@@ -31,7 +32,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
+      if (raw) setItems((JSON.parse(raw) as CartItem[]).filter(i => isPremiumPlan(i.tier)));
     } catch { /* ignore */ }
     setHydrated(true);
   }, []);

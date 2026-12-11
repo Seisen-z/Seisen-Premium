@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, Crown, KeyRound, Play, RefreshCw, Shie
 import { fetchScripts } from '@/lib/scripts';
 import { fetchVideos } from '@/lib/videos';
 import { getRecentTestimonials } from '@/lib/testimonials';
-import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER, planDiscount } from '@/lib/premium-plans';
+import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER } from '@/lib/premium-plans';
 import ThumbImage from '@/components/home/ThumbImage';
 import TestimonialSlider from '@/components/home/TestimonialSlider';
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
@@ -203,7 +203,7 @@ export default async function HomePage() {
                 <ThumbImage universeId={second?.universeId} className="absolute inset-0 size-full" />
               </div>
               <div className="px-3 pb-3 pt-4 text-center">
-                <p className="text-sm text-ink-muted">Premium starts at <strong className="text-ink">€{PREMIUM_PLANS.monthly.price}</strong></p>
+                <p className="text-sm text-ink-muted">Premium starts at <strong className="text-ink">€{PREMIUM_PLANS.weekly.price}</strong></p>
                 <Link href="/premium" className={dark + ' mt-3'}>Explore Premium <ArrowRight size={15} aria-hidden="true" /></Link>
               </div>
             </div>
@@ -324,10 +324,9 @@ export default async function HomePage() {
             <ul className="mt-5 divide-y divide-white/15">
               {PREMIUM_PLAN_ORDER.map(key => {
                 const plan = PREMIUM_PLANS[key];
-                const off = planDiscount(key);
                 return (
                   <li key={key} className="flex items-center justify-between gap-3 py-3.5 text-sm">
-                    <span className="flex items-center gap-2">{plan.label}{off > 0 && <span className="rounded-full bg-accent-400 px-2 py-0.5 text-[11px] font-bold text-black">-{off}%</span>}</span>
+                    <span className="flex items-center gap-2">{plan.label}</span>
                     <strong className="text-lg font-medium">€{plan.price}</strong>
                   </li>
                 );

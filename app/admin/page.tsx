@@ -24,7 +24,7 @@ interface Stats {
   totalPurchases: number; paypalPurchases: number; robloxPurchases: number;
   paypalRevenue: number; robloxRevenue: number;
 }
-type PremiumTier   = 'monthly' | 'lifetime';
+type PremiumTier   = 'weekly' | 'monthly' | 'lifetime';
 type PaymentMethod = 'robux' | 'paypal';
 type Tab = 'overview' | 'payments' | 'tickets' | 'scripts' | 'store';
 
@@ -40,17 +40,19 @@ const METHODS: { id: PaymentMethod; label: string; color: string }[] = [
   { id: 'robux',  label: 'Robux',  color: '#fbbf24' },
   { id: 'paypal', label: 'PayPal', color: '#38bdf8' },
 ];
-const TIERS: PremiumTier[] = ['monthly', 'lifetime'];
-const TIER_COLOR: Record<string, string> = { monthly: '#6471e0', lifetime: '#34d399' };
+const TIERS: PremiumTier[] = ['weekly', 'monthly', 'lifetime'];
+const TIER_COLOR: Record<string, string> = { weekly: '#38bdf8', monthly: '#6471e0', lifetime: '#34d399' };
 
 function initStock(): Record<PremiumTier, Record<PaymentMethod, number>> {
   return { 
+    weekly:{robux:0,paypal:0},
     monthly:{robux:0,paypal:0}, 
     lifetime:{robux:0,paypal:0} 
   };
 }
 function initDraft(): Record<PremiumTier, Record<PaymentMethod, string>> {
   return { 
+    weekly:{robux:'0',paypal:'0'},
     monthly:{robux:'0',paypal:'0'}, 
     lifetime:{robux:'0',paypal:'0'} 
   };

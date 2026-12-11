@@ -11,7 +11,7 @@ import PremiumSkeleton from '@/components/ui/PremiumSkeleton';
 import CommunityVoices from '@/components/sections/CommunityVoices';
 import PurchaseCounter from '@/components/ui/PurchaseCounter';
 import { useCart } from '@/lib/client/cart';
-import { isPremiumPlan, PREMIUM_PLANS, PREMIUM_PLAN_ORDER, planDiscount, robuxAvailable, type PremiumPlan } from '@/lib/premium-plans';
+import { isPremiumPlan, PREMIUM_PLANS, PREMIUM_PLAN_ORDER, robuxAvailable, type PremiumPlan } from '@/lib/premium-plans';
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 // Flip NEXT_PUBLIC_CRYPTO_ENABLED=true in the environment to turn crypto checkout on.
@@ -30,7 +30,7 @@ const FEATURES = [
 
 const faqs = [
   { question: 'How do I get premium?',  answer: 'Pick how long, choose how you want to pay, and your key is delivered as soon as the payment is confirmed.' },
-  { question: 'Is this a subscription?', answer: 'No. Each purchase is a one-time key for the period you pick. Nothing renews automatically; buy a new key when it ends.' },
+  { question: 'Is this a subscription?', answer: 'No. Each purchase is a one-time key: 1 week, 1 month or lifetime. Nothing renews automatically; weekly and monthly keys simply end, and a lifetime key never expires.' },
   { question: "What's included?",       answer: 'All premium scripts, no key system, priority support, early access to new features, and exclusive updates.' },
   { question: 'Can I pay with crypto?', answer: 'Crypto is coming back soon. Until then, pay with PayPal, or with Robux.' },
   { question: 'Refund Policy',          answer: 'All sales are final. We do not offer refunds, so please make sure you are certain before purchasing.' },
@@ -49,7 +49,7 @@ function PremiumContent() {
   const searchParams = useSearchParams();
   const [checkout, setCheckout] = useState<{ plan: PremiumPlan; method: Method } | null>(null);
   const { addItem, items } = useCart();
-  const [plan, setPlan] = useState<PremiumPlan>('monthly');
+  const [plan, setPlan] = useState<PremiumPlan>('lifetime');
   const [method, setMethod] = useState<Method>('paypal');
   const [methodStocks, setMethodStocks] = useState<StockMap>({});
 
@@ -72,9 +72,6 @@ function PremiumContent() {
   // Prices follow the chosen payment method: euros for PayPal and crypto, Robux for Robux.
   const inRobux = activeMethod === 'robux';
   const money = (key: PremiumPlan) => inRobux ? `${PREMIUM_PLANS[key].robux.toLocaleString()} R$` : `€${PREMIUM_PLANS[key].price}`;
-  const perMonth = (key: PremiumPlan) => inRobux
-    ? `${Math.round(PREMIUM_PLANS[key].robux / PREMIUM_PLANS[key].months).toLocaleString()} R$ a month`
-    : `€${(PREMIUM_PLANS[key].price / PREMIUM_PLANS[key].months).toFixed(2)} a month`;
   const buy = () => setCheckout({ plan, method: activeMethod });
 
   // Coming back from PayPal, Discord login or the crypto payment page: reopen the checkout for that plan.
@@ -144,11 +141,10 @@ function PremiumContent() {
               {/* Pick how long */}
               <div>
                 <h2 id="premium-pick" className="text-lg font-semibold">Pick how long</h2>
-                <div role="radiogroup" aria-labelledby="premium-pick" className="mt-5 grid grid-cols-2 gap-2.5">
+                <div role="radiogroup" aria-labelledby="premium-pick" className="mt-5 grid grid-cols-3 gap-2.5">
                   {PREMIUM_PLAN_ORDER.map(key => {
                     const p = PREMIUM_PLANS[key];
                     const active = plan === key;
-                    const off = planDiscount(key);
                     return (
                       <button
                         key={key}
@@ -159,15 +155,14 @@ function PremiumContent() {
                         className={'relative rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 ' +
                           (active ? 'border-white/70 bg-white/[0.07]' : 'border-white/12 bg-white/[0.02] hover:border-white/35')}
                       >
-                        {key === 'quarterly' && (
+                        {key === 'lifetime' && (
                           <span className="absolute -top-2.5 right-3 rounded-full bg-accent-400 px-2 py-0.5 text-[10px] font-bold text-black">Best value</span>
                         )}
                         <span className="flex items-center justify-between text-xs text-white/70">
                           {p.label}
-                          {off > 0 && <span className="font-semibold text-emerald-400">-{off}%</span>}
                         </span>
                         <span className="mt-1 block text-xl font-bold">{money(key)}</span>
-                        <span className="block text-xs text-white/45">{perMonth(key)}</span>
+                        <span className="block text-xs text-white/45">{p.note}</span>
                       </button>
                     );
                   })}

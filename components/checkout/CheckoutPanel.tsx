@@ -7,7 +7,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Check, ArrowLeft, Loader2, AlertCircle, CheckCircle, AlertTriangle, X } from 'lucide-react';
 import { getApiUrl } from '@/lib/utils';
-import { PREMIUM_PLANS, isPremiumPlan, planDiscount, robuxAvailable, robuxItemId, type PremiumPlan } from '@/lib/premium-plans';
+import { PREMIUM_PLANS, isPremiumPlan, robuxAvailable, robuxItemId, type PremiumPlan } from '@/lib/premium-plans';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type PaymentMethod = 'paypal' | 'robux' | 'crypto';
@@ -47,15 +47,14 @@ const robuxItemUrl = (plan: string) =>
 const COMMON_FEATURES = ['All premium scripts', 'No key system', 'Priority support', 'Early access', 'Exclusive updates'];
 
 function eurPlan(plan: PremiumPlan, title: string, description: string, badge: string | null, color: string): PlanConfig {
-  const { price, months, label } = PREMIUM_PLANS[plan];
-  const off = planDiscount(plan);
-  const period = months === 1 ? '/month' : '';
+  const { price, label, note: access } = PREMIUM_PLANS[plan];
+  const period = '';
   const robux: PriceInfo | undefined = robuxAvailable(plan)
     ? { amount: PREMIUM_PLANS[plan].robux, currency: 'R$', label: `${PREMIUM_PLANS[plan].robux.toLocaleString()} R$`, period, billingNote: `${label} · buy the item on Roblox, then verify` }
     : undefined;
-  const note = (kind: string) => `One-time ${kind}· ${label} access · nothing renews`;
+  const note = (kind: string) => `One-time ${kind}· ${access} · nothing renews`;
   return {
-    title, description, badge: off > 0 ? `-${off}%` : badge, cardColor: color,
+    title, description, badge, cardColor: color,
     features: COMMON_FEATURES,
     methods: robux ? ['paypal', 'crypto', 'robux'] : ['paypal', 'crypto'],
     prices: {
@@ -67,10 +66,9 @@ function eurPlan(plan: PremiumPlan, title: string, description: string, badge: s
 }
 
 const PLAN_CONFIG: Record<string, PlanConfig> = {
-  monthly: eurPlan('monthly', '1 Month', 'Best for trying premium.', '30 Days', '#2dd4bf'),
-  quarterly: eurPlan('quarterly', '3 Months', 'Best value. A season of premium at a lower monthly price.', 'Best value', '#2dd4bf'),
-  semiannual: eurPlan('semiannual', '6 Months', 'Half a year without thinking about keys.', null, '#5eead4'),
-  annual: eurPlan('annual', '12 Months', 'A full year of access.', null, '#5eead4'),
+  weekly: eurPlan('weekly', '1 Week', 'Try premium for a week.', '7 Days', '#2dd4bf'),
+  monthly: eurPlan('monthly', '1 Month', 'A month of premium, no key system.', '30 Days', '#2dd4bf'),
+  lifetime: eurPlan('lifetime', 'Lifetime', 'Pay once and keep premium forever.', 'Best value', '#5eead4'),
 };
 
 // ─── Icons ────────────────────────────────────────────────────────────────────

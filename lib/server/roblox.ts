@@ -270,7 +270,7 @@ export class RobloxIntegration {
             }
 
             // Fallback: Check tiers in order of priority (Best Tier Mode)
-            const tiers = ['annual', 'semiannual', 'quarterly', 'monthly'];
+            const tiers = ['monthly'];
             let lastError: string | null = null;
             
             for (const tier of tiers) {

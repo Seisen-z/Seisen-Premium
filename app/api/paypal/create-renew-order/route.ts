@@ -1,8 +1,9 @@
+import { PREMIUM_PLANS } from '@/lib/premium-plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { PayPalSDK } from '@/lib/server/paypal';
 import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
 
-const RENEWAL_PRICE = 6;
+const RENEWAL_PRICE = PREMIUM_PLANS.monthly.price;
 
 export async function POST(req: NextRequest) {
   try {

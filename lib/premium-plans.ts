@@ -1,23 +1,15 @@
-/** Seisen Premium plans sold on the site: one-time keys, nothing renews. Prices are EUR before VAT. */
+/** Seisen Premium plans sold on the site: one-time keys, nothing renews. Prices are EUR before VAT. `days: null` means the key never expires. */
 export const PREMIUM_PLANS = {
-  monthly:    { months: 1,  price: 6,  robux: 1900,  robuxItem: 16902308978, label: '1 month',   validityMinutes: 43200 },
-  quarterly:  { months: 3,  price: 16, robux: 4800,  robuxItem: 16906166414, label: '3 months',  validityMinutes: 129600 },
-  semiannual: { months: 6,  price: 30, robux: 9100,  robuxItem: 16902292085, label: '6 months',  validityMinutes: 259200 },
-  annual:     { months: 12, price: 60, robux: 18000, robuxItem: 16902275876, label: '12 months', validityMinutes: 525600 },
+  weekly:   { days: 7,    price: 4.99,  robux: 0,    robuxItem: null as number | null,        label: '1 week',   note: 'Access for 7 days',  validityMinutes: 10080 },
+  monthly:  { days: 30,   price: 11.99, robux: 1900, robuxItem: 16902308978 as number | null, label: '1 month',  note: 'Access for 30 days', validityMinutes: 43200 },
+  lifetime: { days: null, price: 19.99, robux: 0,    robuxItem: null as number | null,        label: 'Lifetime', note: 'Never expires',      validityMinutes: 0 },
 } as const;
 
 export type PremiumPlan = keyof typeof PREMIUM_PLANS;
-export const PREMIUM_PLAN_ORDER: PremiumPlan[] = ['monthly', 'quarterly', 'semiannual', 'annual'];
+export const PREMIUM_PLAN_ORDER: PremiumPlan[] = ['weekly', 'monthly', 'lifetime'];
 
 export function isPremiumPlan(value: unknown): value is PremiumPlan {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(PREMIUM_PLANS, value);
-}
-
-/** Percent saved versus paying monthly for the same period (0 for the monthly plan). */
-export function planDiscount(plan: PremiumPlan): number {
-  const { months, price } = PREMIUM_PLANS[plan];
-  const full = PREMIUM_PLANS.monthly.price * months;
-  return Math.round((1 - price / full) * 100);
 }
 
 /**
