@@ -7,8 +7,8 @@ import { REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_TERMS_VERSION, type ReiyaPa
 
 const plans = ['pro', 'business'] as const;
 const FEATURES: Record<ReiyaPlan, string[]> = {
-  pro: ['Up to 50 saved Roblox accounts', 'Everything in Free'],
-  business: ['Unlimited saved Roblox accounts', 'Encrypted cloud backup', 'Restore on another PC'],
+  pro: ['Up to 50 saved Roblox accounts', 'Account Generator: 2 accounts every day', 'Everything in Free'],
+  business: ['Unlimited saved Roblox accounts', 'Account Generator: 5 accounts every 5 hours', 'Encrypted cloud backup', 'Restore on another PC'],
 };
 const primaryButton = 'inline-flex items-center justify-center rounded-full bg-white px-5 py-3 font-semibold text-black hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-45';
 

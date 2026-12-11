@@ -413,6 +413,11 @@ export default function AdminPage() {
                 </button>
               );
             })}
+            <Link href="/admin/reiya-keys"
+              className="relative flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all"
+              style={{ color: '#383838' }}>
+              <Lock className="w-3.5 h-3.5" /> Reiya Keys
+            </Link>
             <Link href="/admin/obfuscator"
               className="relative flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all"
               style={{ color: '#383838' }}>

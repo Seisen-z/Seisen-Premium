@@ -36,7 +36,8 @@ async function liveStats() {
 }
 
 const FAQ = [
-  { q: 'Is Reiya free?', a: 'Yes. Reiya is free for up to 20 accounts, with every launcher, Hub, Bootstrapper and Utilities feature included. Pro and Business only raise the account limit and add cloud backup.' },
+  { q: 'Is Reiya free?', a: 'Yes. Reiya is free for up to 20 accounts, with every launcher, Hub, Bootstrapper and Utilities feature included. Pro and Business raise the account limit, add cloud backup, and let the built-in Account Generator run more often.' },
+  { q: 'What is the Account Generator?', a: 'A tool inside Reiya that creates Roblox alt accounts for you and adds them straight to your account list. Free can generate 1 account every 3 days, Pro 2 accounts every day, and Business 5 accounts every 5 hours. Nothing extra to install: it uses the Chrome already on your PC.' },
   { q: 'Is it safe to store my accounts in Reiya?', a: 'Your accounts stay on your PC. Reiya encrypts them with AES-256-GCM, and the key is protected by Windows (DPAPI), so only your Windows user can unlock it. You can also lock the vault with your own password. Business backups are encrypted on your PC before they are uploaded.' },
   { q: "What's the difference between Pro and Business?", a: 'Pro (€4.99/month) holds up to 50 accounts. Business (€9.99/month) has no account limit and adds encrypted cloud backup and restore, so you can move to another PC without starting over.' },
   { q: 'Can I use my key on more than one PC?', a: 'Yes. One Pro or Business key can be activated on up to three computers.' },
@@ -318,6 +319,7 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
                   <tr><td className="px-4 py-3 text-white/55">Price</td><td className="px-3">€0</td><td className="px-3">€{REIYA_PLANS.pro.amount}/mo</td><td className="px-3">€{REIYA_PLANS.business.amount}/mo</td></tr>
                   <tr><td className="px-4 py-3 text-white/55">Accounts</td><td className="px-3">20</td><td className="px-3">{REIYA_PLANS.pro.accounts}</td><td className="px-3">{REIYA_PLANS.business.accounts ?? 'Unlimited'}</td></tr>
                   <tr><td className="px-4 py-3 text-white/55">All app features</td><Yes /><Yes /><Yes /></tr>
+                  <tr><td className="px-4 py-3 text-white/55">Account Generator</td><td className="px-3">1 / 3 days</td><td className="px-3">2 / day</td><td className="px-3">5 / 5 hours</td></tr>
                   <tr><td className="px-4 py-3 text-white/55">Cloud backup &amp; restore</td><No /><No /><Yes /></tr>
                   <tr><td className="px-4 py-3 text-white/55">PCs per key</td><td className="px-3">-</td><td className="px-3">3</td><td className="px-3">3</td></tr>
                 </tbody>
