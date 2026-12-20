@@ -1,6 +1,14 @@
+import type { Metadata } from 'next';
 import { supabase } from '@/lib/server/db';
 import UpdatesGrid, { type Update } from './UpdatesGrid';
+import { ResponsiveBannerAd } from '@/components/GetKeyAds';
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
+
+export const metadata: Metadata = {
+  title: 'Updates & Changelog',
+  description: 'Latest Seisen Hub script patches, new Roblox game additions, and announcements.',
+  alternates: { canonical: '/updates' },
+};
 
 async function fetchUpdates(): Promise<Update[]> {
   try {
@@ -30,6 +38,9 @@ export default async function UpdatesPage() {
             <p className="mt-3 max-w-xl text-white/60">Script patches, new additions and hub news, all in one place.</p>
           </header>
           <UpdatesGrid updates={updates} />
+          <div className="mt-12">
+            <ResponsiveBannerAd label="Updates sponsored banner" />
+          </div>
         </div>
       </div>
     </div>

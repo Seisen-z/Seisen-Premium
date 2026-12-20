@@ -7,6 +7,7 @@ import { getRecentTestimonials } from '@/lib/testimonials';
 import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER } from '@/lib/premium-plans';
 import ThumbImage from '@/components/home/ThumbImage';
 import TestimonialSlider from '@/components/home/TestimonialSlider';
+import { ResponsiveBannerAd } from '@/components/GetKeyAds';
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 interface DiscordMember { id: string; username: string; avatar_url: string; }
@@ -383,6 +384,11 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* ── Sponsored banner ─────────────────────────────────── */}
+      <section className="px-4 py-10">
+        <ResponsiveBannerAd label="Home sponsored banner" />
+      </section>
 
       {/* ── Closing call to action ───────────────────────────── */}
       <section className="px-3 md:px-5">

@@ -9,6 +9,7 @@ import { X } from 'lucide-react';
 import { CheckoutPanel } from '@/components/checkout/CheckoutPanel';
 import PremiumSkeleton from '@/components/ui/PremiumSkeleton';
 import CommunityVoices from '@/components/sections/CommunityVoices';
+import { ResponsiveBannerAd } from '@/components/GetKeyAds';
 import PurchaseCounter from '@/components/ui/PurchaseCounter';
 import { useCart } from '@/lib/client/cart';
 import { isPremiumPlan, PREMIUM_PLANS, PREMIUM_PLAN_ORDER, robuxAvailable, type PremiumPlan } from '@/lib/premium-plans';
@@ -238,6 +239,9 @@ function PremiumContent() {
           </section>
 
           <CommunityVoices />
+          <div className="pt-8">
+            <ResponsiveBannerAd label="Premium sponsored banner" />
+          </div>
         </div>
       </div>
 

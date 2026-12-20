@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import { fetchScripts } from '@/lib/scripts';
 import ScriptsClient from '@/components/scripts/ScriptsClient';
+
+export const metadata: Metadata = {
+  title: 'Roblox Scripts',
+  description: 'Browse verified free and premium Roblox scripts in Seisen Hub. Search by game, check working status, and copy the loader instantly.',
+  alternates: { canonical: '/scripts' },
+};
 
 export const revalidate = 60;
 

@@ -13,6 +13,13 @@ interface Script {
   features?: string[];
 }
 
+export function scriptSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export async function fetchScripts(): Promise<Script[]> {
   try {
     let freeUrl = 'https://raw.githubusercontent.com/Ken-884/roblox/refs/heads/main/gamelist.lua';

@@ -1,19 +1,31 @@
 'use client';
 
-import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, CheckCircle2, Copy, Crown, Terminal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ArrowUpRight, Check, Copy, Crown, Terminal } from 'lucide-react';
 import Link from 'next/link';
 import Reveal from '@/components/ui/Reveal';
+import { triggerCheckpointAd, triggerDirectLink } from '@/components/GetKeyAds';
 import { copyToClipboard } from '@/lib/utils';
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 const LOADER = `loadstring(game:HttpGet("https://api.junkie-development.de/api/v1/luascripts/public/8ac2e97282ac0718aeeb3bb3856a2821d71dc9e57553690ab508ebdb0d1569da/download"))()`;
-// Direct key page - skips the LootLabs interstitial.
-const KEY_URL = 'https://jnkie.com/get-key/seisenhub';
+const KEYS_STORAGE = 'seisen_free_keys';
+const TIERS = [
+  { hours: 8, checkpoints: 2 },
+  { hours: 12, checkpoints: 3 },
+  { hours: 24, checkpoints: 5 },
+];
+const RESULTS: Record<string, string> = {
+  fast: 'That was too quick. Finish the checkpoint, then you will be sent back.',
+  used: 'That checkpoint was already counted.',
+  invalid: 'The checkpoint could not be verified. Try it again.',
+  error: 'Verification is unavailable right now. Try again shortly.',
+  busy: 'Too many attempts. Try again later.',
+};
 
 const STEPS = [
-  { title: 'Open verification', text: 'Opens in a new tab and takes under a minute.' },
-  { title: 'Copy your key', text: 'Finish the checkpoint, then copy the key it gives you.' },
+  { title: 'Pick a key length', text: 'Longer keys need more checkpoints.' },
+  { title: 'Finish the checkpoints', text: 'Each one opens in a new tab. Come back here after each.' },
   { title: 'Run the loader', text: 'Paste the loader below into your executor and enter the key.' },
 ];
 
@@ -21,13 +33,104 @@ const PREMIUM_PERKS = ['Every script unlocked', 'No key system', 'Ad-free · rea
 
 export default function GetKeyPage() {
   const [copied, setCopied] = useState(false);
-  const [keyComplete, setKeyComplete] = useState(false);
+  const [hours, setHours] = useState(24);
+  const [session, setSession] = useState<{ hours: number; need: number; done: number; key?: string | null; extended?: boolean } | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [keyCopied, setKeyCopied] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ key: string; expiresAt?: string | null }[]>([]);
+  const [extendKey, setExtendKey] = useState<string | null>(null);
 
   const handleCopy = async () => {
+    triggerDirectLink();
     await copyToClipboard(LOADER);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  // Resumes after the user returns from a checkpoint (and refreshes when switching back to this tab).
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get('r');
+    if (result && RESULTS[result]) setMessage(RESULTS[result]);
+    const refresh = () => {
+      fetch('/api/getkey/status').then(r => r.json()).then(s => { if (s.active) setSession(s); }).catch(() => {});
+    };
+    refresh();
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  // Keys live in this browser only; each visit asks the server which of them still exist and when they run out.
+  const syncSaved = async (add?: string) => {
+    let keys: string[] = [];
+    try { keys = JSON.parse(localStorage.getItem(KEYS_STORAGE) || '[]'); } catch {}
+    keys = keys.filter(k => typeof k === 'string');
+    if (add && !keys.includes(add)) keys.unshift(add);
+    keys = keys.slice(0, 10);
+    if (!keys.length) return;
+    const res = await fetch('/api/getkey/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keys }) }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const list: { key: string; expiresAt?: string | null }[] = res?.keys ?? keys.map(key => ({ key }));
+    localStorage.setItem(KEYS_STORAGE, JSON.stringify(list.map(k => k.key)));
+    setSaved(list);
+  };
+
+  useEffect(() => { syncSaved(); }, []);
+  useEffect(() => { if (session?.key) syncSaved(session.key); }, [session?.key]);
+
+  const post = async (path: string, body?: object) => {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+    return data;
+  };
+
+  const startCheckpoint = async () => {
+    if (triggerCheckpointAd()) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      if (!session || session.done >= session.need) setSession(await post('/api/getkey/start', { hours, extendKey }));
+      const { url } = await post('/api/getkey/next');
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+    setBusy(false);
+  };
+
+  const claimNow = async () => {
+    triggerDirectLink();
+    setBusy(true);
+    setMessage('');
+    try {
+      setSession(await post('/api/getkey/claim'));
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+    setBusy(false);
+  };
+
+  const copyKey = async (key: string) => {
+    triggerDirectLink();
+    await copyToClipboard(key);
+    setKeyCopied(key);
+    setTimeout(() => setKeyCopied(null), 2000);
+  };
+
+  const timeLeft = (expiresAt?: string | null) => {
+    if (!expiresAt) return '';
+    const minutes = Math.floor((new Date(expiresAt).getTime() - Date.now()) / 60000);
+    if (minutes <= 0) return 'Expired';
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m left` : `${minutes}m left`;
+  };
+
+  const inProgress = !!session && !session.key;
+  const shownTier = inProgress ? session.hours : hours;
 
   return (
     <div className={reiyaBody.variable + ' ' + reiyaHeading.variable + ' min-h-screen bg-page font-[family-name:var(--font-reiya-body)] text-[15px] text-white [&_h1]:font-[family-name:var(--font-reiya-heading)] [&_h2]:font-[family-name:var(--font-reiya-heading)] [&_h3]:font-[family-name:var(--font-reiya-heading)]'}>
@@ -51,7 +154,7 @@ export default function GetKeyPage() {
               <div className="rounded-2xl border border-white/10 bg-surface p-6 md:p-8">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-lg font-semibold">Free key</h2>
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-white/70">Lasts 1h – 48h</span>
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-white/70">Lasts 8h – 24h</span>
                 </div>
                 <p className="mt-2 text-sm text-white/55">Renew it whenever it runs out.</p>
 
@@ -67,35 +170,100 @@ export default function GetKeyPage() {
                   ))}
                 </ol>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <a
-                    href={KEY_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-6 py-3 text-sm font-semibold text-black transition hover:bg-primary-300"
-                  >
-                    Get free key <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setKeyComplete(true)}
-                    className={'inline-flex items-center gap-2 rounded-full border px-4 py-3 text-sm font-semibold transition ' +
-                      (keyComplete ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-white/15 bg-white/[0.03] text-white/75 hover:border-white/35')}
-                  >
-                    <CheckCircle2 size={15} aria-hidden="true" />
-                    {keyComplete ? 'Key received · run the loader below' : 'I got my key'}
-                  </button>
-                </div>
-                <p className="mt-3 text-xs text-white/40">Opens in a new tab. Come back here once you have your key.</p>
+                {session?.key ? (
+                  <div className="mt-8 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">{session.extended ? 'Key extended · same key' : 'Your key'}</p>
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <code className="break-all font-mono text-sm text-white">{session.key}</code>
+                      <button type="button" onClick={() => copyKey(session.key!)} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-400 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-primary-300">
+                        {keyCopied === session.key ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                        {keyCopied === session.key ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <button type="button" onClick={() => { triggerDirectLink(); setSession(null); setExtendKey(null); }} className="mt-3 text-xs font-semibold text-white/60 underline-offset-2 transition hover:text-white hover:underline">Get another key</button>
+                  </div>
+                ) : (
+                  <>
+                    {extendKey && !inProgress && (
+                      <div className="mt-8 flex items-center justify-between gap-3 rounded-xl border border-primary-400/40 bg-primary-400/10 px-4 py-3">
+                        <p className="text-sm text-white/80">Adding time to <code className="font-mono">…{extendKey.slice(-6)}</code></p>
+                        <button type="button" onClick={() => setExtendKey(null)} className="text-xs font-semibold text-white/60 transition hover:text-white">Cancel</button>
+                      </div>
+                    )}
+                    <div className={(extendKey && !inProgress ? 'mt-3' : 'mt-8') + ' grid grid-cols-3 gap-2'} role="radiogroup" aria-label="Key length">
+                      {TIERS.map(tier => (
+                        <button
+                          key={tier.hours}
+                          type="button"
+                          role="radio"
+                          aria-checked={shownTier === tier.hours}
+                          disabled={inProgress}
+                          onClick={() => { triggerDirectLink(); setHours(tier.hours); }}
+                          className={'rounded-xl border px-3 py-3 text-left transition disabled:cursor-not-allowed ' +
+                            (shownTier === tier.hours ? 'border-primary-400 bg-primary-400/10' : 'border-white/10 bg-white/[0.03] hover:border-white/30')}
+                        >
+                          <span className="block text-sm font-semibold">{tier.hours} hours</span>
+                          <span className="block text-xs text-white/50">{tier.checkpoints} checkpoints</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-5 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={startCheckpoint}
+                        disabled={busy}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-6 py-3 text-sm font-semibold text-black transition hover:bg-primary-300 disabled:opacity-60"
+                      >
+                        {inProgress ? `Checkpoint ${session.done + 1} of ${session.need}` : 'Start checkpoints'} <ArrowUpRight size={15} aria-hidden="true" />
+                      </button>
+                      {inProgress && session.done > 0 && (
+                        <button
+                          type="button"
+                          onClick={claimNow}
+                          disabled={busy}
+                          className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white/80 transition hover:border-white/35 disabled:opacity-60"
+                        >
+                          Claim {Math.round(session.hours * session.done / session.need * 10) / 10}h key now
+                        </button>
+                      )}
+                      {inProgress && <span className="text-sm text-white/55">{session.done} of {session.need} done</span>}
+                    </div>
+                  </>
+                )}
+                {message && <p role="status" className="mt-3 text-sm text-amber-300">{message}</p>}
+
+                {saved.length > 0 && !inProgress && (
+                  <div className="mt-8 border-t border-white/10 pt-6">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-white/40">Your keys · saved in this browser</p>
+                    <ul className="mt-3 grid gap-2">
+                      {saved.map(item => (
+                        <li key={item.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                          <div className="min-w-0">
+                            <code className="block truncate font-mono text-xs text-white/85">{item.key}</code>
+                            <span className="text-[11px] text-white/45">{timeLeft(item.expiresAt)}</span>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button type="button" onClick={() => copyKey(item.key)} className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/80 transition hover:border-white/35">
+                              {keyCopied === item.key ? 'Copied' : 'Copy'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { triggerDirectLink(); setSession(null); setExtendKey(item.key); setMessage(''); }}
+                              className={'rounded-full px-3 py-1.5 text-xs font-semibold transition ' + (extendKey === item.key ? 'bg-primary-300 text-black' : 'bg-primary-400 text-black hover:bg-primary-300')}
+                            >
+                              Extend
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="mt-3 text-xs text-white/40">Each checkpoint opens in a new tab. Come back here after finishing it.</p>
 
                 <div className="mt-8 flex items-center gap-4 border-t border-white/10 pt-6">
                   <span className="text-[11px] font-semibold uppercase tracking-widest text-white/40">Via</span>
-                  <a href="https://work.ink" target="_blank" rel="noopener noreferrer" className="opacity-45 transition hover:opacity-80">
-                    <img src="/images/partners/workink.webp" alt="Work.ink" className="h-4 w-auto" />
-                  </a>
-                  <a href="https://lockr.so" target="_blank" rel="noopener noreferrer" className="opacity-45 transition hover:opacity-80">
-                    <img src="/images/partners/lockr.webp" alt="Lockr.so" className="h-3.5 w-auto" />
-                  </a>
+                  <a href="https://linkvertise.com" target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-white/45 transition hover:text-white/80">Linkvertise</a>
                 </div>
               </div>
 
@@ -120,6 +288,7 @@ export default function GetKeyPage() {
 
                   <Link
                     href="/premium"
+                    onClick={() => triggerDirectLink()}
                     className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-5 py-3 text-sm font-semibold text-black transition hover:bg-primary-300"
                   >
                     See plans <ArrowRight size={15} aria-hidden="true" />

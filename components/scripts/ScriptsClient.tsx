@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Copy, Check, Crown, Code, X, ChevronRight, ArrowRight } from 'lucide-react';
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
+import { ResponsiveBannerAd } from '@/components/GetKeyAds';
 import { copyToClipboard } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -205,6 +206,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated, initialQuer
       <div className="flex-1 overflow-y-auto px-6 md:pl-24 md:pr-14 lg:pl-28 lg:pr-20 py-6">
         <div>
           {filtered.length > 0 ? (
+            <>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
               <AnimatePresence mode="popLayout">
               {filtered.map(script => {
@@ -310,6 +312,10 @@ export default function ScriptsClient({ initialScripts, lastUpdated, initialQuer
               })}
               </AnimatePresence>
             </div>
+            <div className="mt-10 pb-6">
+              <ResponsiveBannerAd label="Scripts sponsored banner" />
+            </div>
+            </>
           ) : (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <Search className="w-8 h-8" style={{ color: 'rgba(255,255,255,0.1)' }} />

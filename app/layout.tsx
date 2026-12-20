@@ -8,29 +8,57 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import TabTitleAnimation from '@/components/layout/TabTitleAnimation';
 import { CartProvider } from '@/lib/client/cart';
 import CartBadge from '@/components/ui/CartBadge';
+import AdBlockGate from '@/components/AdBlockGate';
+import { CornerBannerAd, SocialBarAd } from '@/components/GetKeyAds';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://seisen.store'),
-  title: { default: 'Seisen', template: '%s — Seisen' },
-  description: 'Premium Roblox scripts for enhanced gaming. Free access available — no sign-up required.',
-  keywords: 'roblox scripts, seisen, premium scripts, roblox hub, free scripts, roblox exploit',
+  alternates: { canonical: '/' },
+  title: { default: 'Seisen — Roblox Script Hub & Tools', template: '%s — Seisen' },
+  description: 'Verified Roblox scripts, Seisen Hub free and premium access, Reiya Account Manager, and Trackstat. Always updated and tested before release.',
+  keywords: ['roblox scripts', 'seisen hub', 'seisen', 'premium roblox scripts', 'free roblox scripts', 'reiya account manager', 'trackstat'],
   openGraph: {
     type: 'website',
     siteName: 'Seisen',
-    title: 'Seisen — Premium Roblox Scripts',
-    description: 'Premium Roblox scripts for enhanced gaming. Free access available — no sign-up required.',
+    url: 'https://seisen.store',
+    title: 'Seisen — Roblox Script Hub & Tools',
+    description: 'Verified Roblox scripts, Seisen Hub free and premium access, Reiya Account Manager, and Trackstat.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Seisen — Premium Roblox Scripts',
-    description: 'Premium Roblox scripts for enhanced gaming. Free access available — no sign-up required.',
+    title: 'Seisen — Roblox Script Hub & Tools',
+    description: 'Verified Roblox scripts, Seisen Hub free and premium access, Reiya Account Manager, and Trackstat.',
   },
+  robots: { index: true, follow: true },
   icons: {
     icon: '/favicon.ico',
     shortcut: '/favicon.ico',
     apple: '/favicon.ico',
     other: { rel: 'apple-touch-icon-precomposed', url: '/favicon.ico' },
   },
+};
+
+const SITE_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      name: 'Seisen',
+      url: 'https://seisen.store',
+      logo: 'https://seisen.store/favicon.ico',
+      sameAs: ['https://discord.gg/F4sAf6z8Ph'],
+    },
+    {
+      '@type': 'WebSite',
+      name: 'Seisen',
+      url: 'https://seisen.store',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: 'https://seisen.store/scripts?q={search_term_string}',
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -45,7 +73,14 @@ export default function RootLayout({
         <ThemeProvider>
           <div className="min-h-screen flex flex-col">
             <TabTitleAnimation />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }}
+            />
             <VisitorTracker />
+            <AdBlockGate />
+            <SocialBarAd />
+            <CornerBannerAd />
             <CustomCursor />
 
             {/* Dock */}

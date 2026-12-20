@@ -12,12 +12,35 @@ import ReiyaCheckout from './ReiyaCheckout';
 import FeatureCycle from './_components/FeatureCycle';
 import Logo3D from './_components/Logo3D';
 import { hubThumbnails } from './_components/thumbnails';
+import { ResponsiveBannerAd } from '@/components/GetKeyAds';
 import { reiyaBody, reiyaHeading } from './_components/fonts';
 
 export const metadata: Metadata = {
-  title: 'Reiya Account Manager',
-  description: 'Reiya is a free Windows app to manage, launch and back up all your Roblox accounts. Pro holds 50 accounts; Business has no account limit and adds encrypted cloud backup.',
+  title: 'Reiya Account Manager — Free Roblox Account Manager for Windows',
+  description: 'Reiya is a free Windows Roblox account manager to save, organize, launch multiple accounts at once, and back them up safely with AES-256 encryption. Pro holds 50 accounts; Business is unlimited with encrypted cloud backup.',
+  keywords: [
+    'roblox account manager',
+    'free roblox account manager',
+    'roblox alt manager',
+    'roblox multi instance launcher',
+    'reiya account manager',
+    'reiya roblox',
+    'windows roblox launcher',
+  ],
   alternates: { canonical: '/reiya' },
+  openGraph: {
+    type: 'website',
+    url: 'https://seisen.store/reiya',
+    title: 'Reiya Account Manager — Free Roblox Account Manager',
+    description: 'Save, organize, and launch all your Roblox accounts from one fast, encrypted Windows app.',
+    images: ['/reiya/screens/home.webp'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Reiya Account Manager — Free Roblox Account Manager',
+    description: 'Save, organize, and launch all your Roblox accounts from one fast, encrypted Windows app.',
+    images: ['/reiya/screens/home.webp'],
+  },
 };
 
 export const revalidate = 120;
@@ -53,8 +76,47 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
   const initialPlan = isReiyaPlan(query.plan) ? query.plan : undefined;
   const downloadHref = release ? downloadPath(release) : '#download';
 
+  const reiyaJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'Reiya Account Manager',
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Windows 10, Windows 11',
+        softwareVersion: release?.version,
+        url: 'https://seisen.store/reiya',
+        screenshot: 'https://seisen.store/reiya/screens/home.webp',
+        description: 'Free Windows Roblox account manager to save, organize, launch multiple accounts at once, and back them up with AES-256-GCM encryption.',
+        offers: [
+          { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'EUR' },
+          { '@type': 'Offer', name: 'Pro', price: '4.99', priceCurrency: 'EUR' },
+          { '@type': 'Offer', name: 'Business', price: '9.99', priceCurrency: 'EUR' },
+        ],
+        ...(stats.rating ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: Number(stats.rating.average.toFixed(1)),
+            ratingCount: stats.rating.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        } : {}),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: FAQ.map(item => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className={reiyaBody.variable + ' ' + reiyaHeading.variable + ' relative overflow-x-clip bg-[#0e0f10] font-[family-name:var(--font-reiya-body)] text-[15px] text-white [&_h1]:font-[family-name:var(--font-reiya-heading)] [&_h2]:font-[family-name:var(--font-reiya-heading)] [&_h3]:font-[family-name:var(--font-reiya-heading)]'}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(reiyaJsonLd) }} />
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="relative px-4 pt-6 md:pt-8">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%]">
@@ -396,6 +458,11 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
             <span className="relative text-[9rem] leading-none font-bold text-white/15">?</span>
           </div>
         </div>
+      </section>
+
+      {/* ── Sponsored banner ────────────────────────────────── */}
+      <section className="px-4 py-10">
+        <ResponsiveBannerAd label="Reiya sponsored banner" />
       </section>
 
       {/* ── Closing band ────────────────────────────────────── */}

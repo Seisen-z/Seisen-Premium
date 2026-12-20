@@ -1,0 +1,144 @@
+'use client';
+
+import { useState } from 'react';
+import Script from 'next/script';
+import { X } from 'lucide-react';
+
+const CHECKPOINT_AD_KEY = 'seisen_getkey_cp_ads';
+const ADS_BEFORE_CHECKPOINT = 2;
+
+// Public Adsterra ad unit configs for seisen.store (ID 6297371).
+// Set NEXT_PUBLIC_GETKEY_ADS_DISABLED=1 to turn all /getkey ads off without code changes.
+const ADS_DISABLED = process.env.NEXT_PUBLIC_GETKEY_ADS_DISABLED === '1';
+
+const ADSTERRA_SMARTLINK =
+  process.env.NEXT_PUBLIC_GETKEY_DIRECT_LINK?.trim() || 'https://arwf.org/4/b6b78c9569f2d1252a1f6992247c00b2';
+
+const ADSTERRA_SOCIAL_BAR_SRC = 'https://bicea.org/14/0def71c407be0a247a2954a16d4de7c8';
+
+function bannerSnippet(key: string, width: number, height: number) {
+  return `<script>atOptions={'key':'${key}','format':'iframe','height':${height},'width':${width},'params':{}};</script><script data-cfasync="false" src="https://bicea.org/22/${key}"></script>`;
+}
+
+const BANNER_728X90 = bannerSnippet('6f34e5c3480da689f3fa8a5a2f1dc46d', 728, 90);
+const BANNER_300X250 = bannerSnippet('dcaf8094629a4a3b11a254dfd23decc9', 300, 250);
+const BANNER_320X50 = bannerSnippet('3c1c17e529b6f213b6395274612a71a6', 320, 50);
+
+/**
+ * Opens the Smartlink / Direct Link in a new tab synchronously inside a click handler.
+ * No time or total limit.
+ */
+export function triggerDirectLink(): void {
+  if (ADS_DISABLED || !ADSTERRA_SMARTLINK) return;
+  window.open(ADSTERRA_SMARTLINK, '_blank', 'noopener,noreferrer');
+}
+
+/**
+ * Per-checkpoint gate: opens 2 Smartlink ads on clicks 1 & 2, then resets and
+ * returns `false` on click 3 so Linkvertise opens cleanly. Repeats for every checkpoint.
+ */
+export function triggerCheckpointAd(): boolean {
+  if (ADS_DISABLED || !ADSTERRA_SMARTLINK) return false;
+  try {
+    const count = Number(localStorage.getItem(CHECKPOINT_AD_KEY) || '0');
+    if (count < ADS_BEFORE_CHECKPOINT) {
+      localStorage.setItem(CHECKPOINT_AD_KEY, String(count + 1));
+      window.open(ADSTERRA_SMARTLINK, '_blank', 'noopener,noreferrer');
+      return true;
+    }
+    localStorage.setItem(CHECKPOINT_AD_KEY, '0');
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Renders Adsterra's Social Bar script strictly on /getkey.
+ */
+export function SocialBarAd() {
+  if (ADS_DISABLED) return null;
+  return (
+    <Script
+      id="adsterra-social-bar"
+      strategy="afterInteractive"
+      data-cfasync="false"
+      src={ADSTERRA_SOCIAL_BAR_SRC}
+    />
+  );
+}
+
+/**
+ * Renders an ad-network banner snippet inside a sandboxed iframe so it works
+ * cleanly with React/Next.js and cannot alter the main page layout or DOM.
+ */
+function AdFrame({ html, width, height, label }: { html: string; width: number; height: number; label: string }) {
+  const doc = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center;width:100%;height:100%;}</style></head><body>${html}</body></html>`;
+  return (
+    <iframe
+      title={label}
+      srcDoc={doc}
+      width={width}
+      height={height}
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-same-origin"
+      scrolling="no"
+      loading="lazy"
+      className="block max-w-full border-0 bg-transparent"
+      style={{ width, height }}
+    />
+  );
+}
+
+/**
+ * Responsive inline banner slot blended into the page layout.
+ * Uses 728x90 on desktop and 320x50 on mobile.
+ */
+export function ResponsiveBannerAd({ label = 'Sponsored banner' }: { label?: string }) {
+  if (ADS_DISABLED) return null;
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/30">Sponsored</span>
+      <div className="hidden max-w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-surface/60 p-1.5 md:flex">
+        <AdFrame html={BANNER_728X90} width={728} height={90} label={label} />
+      </div>
+      <div className="flex max-w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-surface/60 p-1.5 md:hidden">
+        <AdFrame html={BANNER_320X50} width={320} height={50} label={`${label} (mobile)`} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Dismissible floating 300x250 corner banner anchored at the top-right of the viewport.
+ */
+export function CornerBannerAd() {
+  const [dismissed, setDismissed] = useState(false);
+
+  if (ADS_DISABLED || dismissed) return null;
+
+  const close = () => {
+    setDismissed(true);
+  };
+
+  return (
+    <aside
+      aria-label="Sponsored"
+      className="fixed bottom-4 right-4 z-40 hidden max-w-[calc(100vw-2rem)] rounded-2xl border border-white/15 bg-surface/95 p-2 shadow-2xl backdrop-blur sm:block"
+    >
+      <div className="mb-1 flex items-center justify-between gap-2 px-1">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">Sponsored</span>
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close ad"
+          className="grid size-5 place-items-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white"
+        >
+          <X size={12} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="overflow-hidden rounded-lg">
+        <AdFrame html={BANNER_300X250} width={300} height={250} label="Corner sponsored banner" />
+      </div>
+    </aside>
+  );
+}
