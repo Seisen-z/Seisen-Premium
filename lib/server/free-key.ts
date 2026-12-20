@@ -8,6 +8,7 @@ const FREE_SERVICE_ID = 1117;
 export const FREE_KEY_TIERS: Record<number, number> = { 8: 2, 12: 3, 24: 5 }; // key hours -> checkpoints needed
 export const FREE_KEY_COOKIE = 'gk_sid';
 export const MIN_CHECKPOINT_SECONDS = 15;
+export const MAX_EXTEND_HOURS = 72; // caps total remaining time on one extended free key
 
 export function publicBase(fallback: string) {
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(fallback)) return fallback.replace(/\/+$/, '');
@@ -20,7 +21,7 @@ export function linkvertiseUrl(target: string) {
   return `https://link-to.net/${userId}/${Math.random() * 1000}/dynamic?r=${encodeURIComponent(Buffer.from(target).toString('base64'))}`;
 }
 
-// true = real completion, false = rejected, null = Linkvertise unreachable or not configured. Only an exact "TRUE" passes.
+// true = real completion, false = rejected, null = Linkvertise unreachable or not configured. Accepts plain "TRUE" or JSON { status: true }.
 export async function linkvertiseHashValid(hash: string) {
   const token = process.env.LINKVERTISE_ANTI_BYPASS_TOKEN?.trim();
   if (!token) {
@@ -66,25 +67,41 @@ export async function findFreeKey(keyValue: string) {
   url.searchParams.set('key', keyValue);
   url.searchParams.set('provider_id', String(FREE_PROVIDER_ID));
   url.searchParams.set('limit', '10');
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(8000) }).catch(() => null);
-  if (!res?.ok) return null;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(8000) }).catch(err => {
+    console.error('[free-key] Junkie find error:', err instanceof Error ? err.message : String(err));
+    return null;
+  });
+  if (!res?.ok) {
+    if (res) console.error(`[free-key] Junkie find HTTP ${res.status}`);
+    return null;
+  }
   const match = ((await res.json().catch(() => null))?.keys ?? []).find((k: any) =>
     k.key_value === keyValue && k.provider_id === FREE_PROVIDER_ID && k.service_id === FREE_SERVICE_ID && !k.is_invalidated);
   return match ? { id: match.id as number, expiresAt: (match.expires_at ?? null) as string | null } : null;
 }
 
-// Adds time to the end of the key's current time (or to now if it already ran out). A key with no expiry is left alone.
+// Adds time to the end of the key's current time (or to now if it already ran out), capped at MAX_EXTEND_HOURS from now.
 async function extendFreeKey(keyValue: string, minutes: number) {
   const key = await findFreeKey(keyValue);
   if (!key?.expiresAt) return false;
-  const base = Math.max(Date.now(), new Date(key.expiresAt).getTime());
+  const now = Date.now();
+  const maxExpiry = now + MAX_EXTEND_HOURS * 3_600_000;
+  const base = Math.max(now, new Date(key.expiresAt).getTime());
+  const nextExpiry = Math.min(maxExpiry, base + minutes * 60_000);
   const res = await fetch(`https://api.jnkie.com/api/v2/keys/${key.id}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${process.env.JUNKIE_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expires_at: new Date(base + minutes * 60_000).toISOString() }),
+    body: JSON.stringify({ expires_at: new Date(nextExpiry).toISOString() }),
     signal: AbortSignal.timeout(10000),
-  }).catch(() => null);
-  return !!res?.ok;
+  }).catch(err => {
+    console.error('[free-key] Junkie extend error:', err instanceof Error ? err.message : String(err));
+    return null;
+  });
+  if (!res?.ok) {
+    if (res) console.error(`[free-key] Junkie extend HTTP ${res.status}`);
+    return false;
+  }
+  return true;
 }
 
 // Safe to call again: the same session always asks Junkie with the same request id and stores the key once.
@@ -117,7 +134,11 @@ export async function issueFreeKey(session: { id: string; hours: number; need: n
       hwid_limit: 1,
     }),
     signal: AbortSignal.timeout(10000),
-  }).catch(() => null);
+  }).catch(err => {
+    console.error('[free-key] Junkie create error:', err instanceof Error ? err.message : String(err));
+    return null;
+  });
+  if (res && !res.ok) console.error(`[free-key] Junkie create HTTP ${res.status}`);
   const key = res && res.ok ? (await res.json().catch(() => null))?.key?.key_value : null;
   if (!key) return null;
   await supabase.from('free_key_sessions').update({ key }).eq('id', session.id).is('key', null);
