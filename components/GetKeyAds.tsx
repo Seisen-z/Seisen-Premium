@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { X } from 'lucide-react';
 
@@ -61,8 +62,12 @@ export function triggerCheckpointAd(): boolean {
 /**
  * Renders Adsterra's Social Bar script strictly on /getkey.
  */
+/**
+ * Renders Adsterra's Social Bar script across the site (except /trackstat, which is banner-only).
+ */
 export function SocialBarAd() {
-  if (ADS_DISABLED) return null;
+  const pathname = usePathname();
+  if (ADS_DISABLED || pathname?.startsWith('/trackstat')) return null;
   return (
     <Script
       id="adsterra-social-bar"
@@ -74,10 +79,11 @@ export function SocialBarAd() {
 }
 
 /**
- * Loads Adsterra's Popunder script globally across the site.
+ * Loads Adsterra's Popunder script globally across the site (except /trackstat, which is banner-only).
  */
 export function PopunderAd() {
-  if (ADS_DISABLED) return null;
+  const pathname = usePathname();
+  if (ADS_DISABLED || pathname?.startsWith('/trackstat')) return null;
   return (
     <Script
       id="adsterra-popunder"
@@ -135,9 +141,10 @@ export function ResponsiveBannerAd({ label = 'Sponsored banner' }: { label?: str
  * Dismissible floating 300x250 corner banner anchored at the top-right of the viewport.
  */
 export function CornerBannerAd() {
+  const pathname = usePathname();
   const [dismissed, setDismissed] = useState(false);
 
-  if (ADS_DISABLED || dismissed) return null;
+  if (ADS_DISABLED || dismissed || pathname?.startsWith('/trackstat')) return null;
 
   const close = () => {
     setDismissed(true);
