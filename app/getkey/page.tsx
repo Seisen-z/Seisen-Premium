@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Copy, Crown, Terminal } from 'lucide-react';
 import Link from 'next/link';
 import Reveal from '@/components/ui/Reveal';
@@ -42,6 +42,7 @@ export default function GetKeyPage() {
   const [saved, setSaved] = useState<{ key: string; expiresAt?: string | null }[]>([]);
   const [showSaved, setShowSaved] = useState(false);
   const [extendKey, setExtendKey] = useState<string | null>(null);
+  const resetPendingRef = useRef(false);
 
   const handleCopy = async () => {
     triggerDirectLink('copy-loader');
@@ -55,7 +56,8 @@ export default function GetKeyPage() {
     const result = new URLSearchParams(window.location.search).get('r');
     if (result && RESULTS[result]) setMessage(RESULTS[result]);
     const refresh = () => {
-      fetch('/api/getkey/status').then(r => r.json()).then(s => { if (s.active) setSession(s); }).catch(() => {});
+      if (resetPendingRef.current) return;
+      fetch('/api/getkey/status').then(r => r.json()).then(s => { if (s.active && !resetPendingRef.current) setSession(s); }).catch(() => {});
     };
     refresh();
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
@@ -108,8 +110,19 @@ export default function GetKeyPage() {
     return data;
   };
 
+  const resetSession = (nextExtend: string | null = null) => {
+    resetPendingRef.current = true;
+    setSession(null);
+    setExtendKey(nextExtend);
+    setMessage('');
+    fetch('/api/getkey/status', { method: 'DELETE' })
+      .catch(() => {})
+      .finally(() => { resetPendingRef.current = false; });
+  };
+
   const startCheckpoint = async () => {
     if (triggerCheckpointAd()) return;
+    resetPendingRef.current = false;
     setBusy(true);
     setMessage('');
     try {
@@ -199,7 +212,7 @@ export default function GetKeyPage() {
                         {keyCopied === session.key ? 'Copied' : 'Copy'}
                       </button>
                     </div>
-                    <button type="button" onClick={() => { triggerDirectLink('another'); setSession(null); setExtendKey(null); }} className="mt-3 text-xs font-semibold text-white/60 underline-offset-2 transition hover:text-white hover:underline">Get another key</button>
+                    <button type="button" onClick={() => { triggerDirectLink('another'); resetSession(null); }} className="mt-3 text-xs font-semibold text-white/60 underline-offset-2 transition hover:text-white hover:underline">Get another key</button>
                   </div>
                 ) : (
                   <>
@@ -280,7 +293,7 @@ export default function GetKeyPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => { triggerDirectLink('extend'); setSession(null); setExtendKey(item.key); setMessage(''); }}
+                              onClick={() => { triggerDirectLink('extend'); resetSession(item.key); }}
                               className={'rounded-full px-3 py-1.5 text-xs font-semibold transition ' + (extendKey === item.key ? 'bg-primary-300 text-black' : 'bg-primary-400 text-black hover:bg-primary-300')}
                             >
                               Extend

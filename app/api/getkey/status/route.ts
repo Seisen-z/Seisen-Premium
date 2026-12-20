@@ -14,3 +14,11 @@ export async function GET(req: NextRequest) {
   const key = data.key || (data.done >= data.need ? await issueFreeKey(data) : null);
   return NextResponse.json({ active: true, hours: data.hours, need: data.need, done: data.done, key, extended: !!data.extend_key }, { headers });
 }
+
+// Clears the active session cookie when the user clicks "Get another key" or "Extend".
+export async function DELETE(req: NextRequest) {
+  if (req.headers.get('origin') !== req.nextUrl.origin) return new NextResponse(null, { status: 403 });
+  const res = NextResponse.json({ ok: true }, { headers });
+  res.cookies.set(FREE_KEY_COOKIE, '', { httpOnly: true, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:', path: '/', maxAge: 0 });
+  return res;
+}
