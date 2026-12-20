@@ -38,7 +38,11 @@ export async function linkvertiseHashValid(hash: string) {
       console.error('[free-key] Linkvertise returned WRONG_TOKEN');
       return null;
     }
-    return body === 'TRUE';
+    if (body !== 'TRUE') {
+      console.warn(`[free-key] Linkvertise verify response: ${body.slice(0, 80)}`);
+      return false;
+    }
+    return true;
   } catch (err) {
     console.error('[free-key] Linkvertise verify error:', err instanceof Error ? err.message : String(err));
     return null;

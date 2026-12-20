@@ -31,10 +31,12 @@ export const metadata: Metadata = {
   },
   robots: { index: true, follow: true },
   icons: {
-    icon: '/favicon.ico',
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icon.png', type: 'image/png', sizes: '256x256' },
+    ],
     shortcut: '/favicon.ico',
-    apple: '/favicon.ico',
-    other: { rel: 'apple-touch-icon-precomposed', url: '/favicon.ico' },
+    apple: '/apple-icon.png',
   },
 };
 
@@ -45,7 +47,7 @@ const SITE_JSON_LD = {
       '@type': 'Organization',
       name: 'Seisen',
       url: 'https://seisen.store',
-      logo: 'https://seisen.store/favicon.ico',
+      logo: 'https://seisen.store/icon.png',
       sameAs: ['https://discord.gg/F4sAf6z8Ph'],
     },
     {
