@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { X } from 'lucide-react';
 
@@ -65,7 +65,7 @@ export function SocialBarAd() {
   return (
     <Script
       id="adsterra-social-bar"
-      strategy="afterInteractive"
+      strategy="lazyOnload"
       data-cfasync="false"
       src={ADSTERRA_SOCIAL_BAR_SRC}
     />
@@ -74,9 +74,12 @@ export function SocialBarAd() {
 
 /**
  * Renders an ad-network banner snippet inside a sandboxed iframe so it works
- * cleanly with React/Next.js and cannot alter the main page layout or DOM.
+ * cleanly with React/Next.js and cannot alter the main page layout, cookies, or DOM.
  */
 function AdFrame({ html, width, height, label }: { html: string; width: number; height: number; label: string }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return <div style={{ width, height }} className="max-w-full" />;
   const doc = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center;width:100%;height:100%;}</style></head><body>${html}</body></html>`;
   return (
     <iframe
@@ -84,7 +87,7 @@ function AdFrame({ html, width, height, label }: { html: string; width: number; 
       srcDoc={doc}
       width={width}
       height={height}
-      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-same-origin"
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
       scrolling="no"
       loading="lazy"
       className="block max-w-full border-0 bg-transparent"
