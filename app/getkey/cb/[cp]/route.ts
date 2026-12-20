@@ -11,7 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ cp: 
   const back = (result: string) => NextResponse.redirect(`${publicBase(req.nextUrl.origin)}/getkey?r=${result}`);
   const hash = (req.nextUrl.searchParams.get('hash') || '').trim();
   if (!/^[a-f0-9]{32}$/.test(cp) || !/^[A-Za-z0-9_-]{8,128}$/.test(hash)) {
-    console.warn(`[free-key] cb bad format: cpOk=${/^[a-f0-9]{32}$/.test(cp)} hashLen=${hash.length}`);
+    console.warn(`[free-key] cb bad format: cpOk=${/^[a-f0-9]{32}$/.test(cp)} hashLen=${hash.length} host=${req.headers.get('host')} keys=${[...req.nextUrl.searchParams.keys()].join(',')}`);
     return back('invalid');
   }
   if (!rateLimit(`getkey:cb:${getClientIp(req)}`, 30, 3600_000).allowed) return back('busy');

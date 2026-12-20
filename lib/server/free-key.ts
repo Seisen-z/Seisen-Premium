@@ -29,20 +29,29 @@ export async function linkvertiseHashValid(hash: string) {
   }
   try {
     const res = await fetch(`https://publisher.linkvertise.com/api/v1/anti_bypassing?token=${encodeURIComponent(token)}&hash=${encodeURIComponent(hash)}`, { method: 'POST', signal: AbortSignal.timeout(8000) });
-    const body = (await res.text()).trim().toUpperCase();
+    const raw = (await res.text()).trim();
+    const upper = raw.toUpperCase();
     if (!res.ok) {
-      console.error(`[free-key] Linkvertise verify HTTP ${res.status}: ${body.slice(0, 60)}`);
+      console.error(`[free-key] Linkvertise verify HTTP ${res.status}: ${upper.slice(0, 60)}`);
       return null;
     }
-    if (body === 'WRONG_TOKEN') {
+    if (upper === 'WRONG_TOKEN') {
       console.error('[free-key] Linkvertise returned WRONG_TOKEN');
       return null;
     }
-    if (body !== 'TRUE') {
-      console.warn(`[free-key] Linkvertise verify response: ${body.slice(0, 80)}`);
-      return false;
+    if (upper === 'TRUE') return true;
+    try {
+      const json = JSON.parse(raw);
+      if (json && typeof json === 'object') {
+        const st = 'status' in json ? json.status : json.STATUS;
+        if (st === true) return true;
+        if (st === false) return false;
+      }
+    } catch {
+      // Not JSON — fall through to log + false.
     }
-    return true;
+    console.warn(`[free-key] Linkvertise verify response: ${upper.slice(0, 80)}`);
+    return false;
   } catch (err) {
     console.error('[free-key] Linkvertise verify error:', err instanceof Error ? err.message : String(err));
     return null;
