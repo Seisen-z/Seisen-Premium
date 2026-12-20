@@ -9,7 +9,7 @@ import TabTitleAnimation from '@/components/layout/TabTitleAnimation';
 import { CartProvider } from '@/lib/client/cart';
 import CartBadge from '@/components/ui/CartBadge';
 import AdBlockGate from '@/components/AdBlockGate';
-import { CornerBannerAd, SocialBarAd } from '@/components/GetKeyAds';
+import { CornerBannerAd, PopunderAd, SocialBarAd } from '@/components/GetKeyAds';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://seisen.store'),
@@ -82,6 +82,7 @@ export default function RootLayout({
             <VisitorTracker />
             <AdBlockGate />
             <SocialBarAd />
+            <PopunderAd />
             <CornerBannerAd />
             <CustomCursor />
 

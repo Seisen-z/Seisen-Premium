@@ -15,6 +15,7 @@ const ADSTERRA_SMARTLINK =
   process.env.NEXT_PUBLIC_GETKEY_DIRECT_LINK?.trim() || 'https://arwf.org/4/b6b78c9569f2d1252a1f6992247c00b2';
 
 const ADSTERRA_SOCIAL_BAR_SRC = 'https://bicea.org/14/0def71c407be0a247a2954a16d4de7c8';
+const ADSTERRA_POPUNDER_SRC = 'https://afders.org/1/b5b8af1372fe1a9561535f3f5469d664';
 
 function bannerSnippet(key: string, width: number, height: number) {
   return `<script>atOptions={'key':'${key}','format':'iframe','height':${height},'width':${width},'params':{}};</script><script data-cfasync="false" src="https://bicea.org/22/${key}"></script>`;
@@ -68,6 +69,21 @@ export function SocialBarAd() {
       strategy="lazyOnload"
       data-cfasync="false"
       src={ADSTERRA_SOCIAL_BAR_SRC}
+    />
+  );
+}
+
+/**
+ * Loads Adsterra's Popunder script globally across the site.
+ */
+export function PopunderAd() {
+  if (ADS_DISABLED) return null;
+  return (
+    <Script
+      id="adsterra-popunder"
+      strategy="lazyOnload"
+      data-cfasync="false"
+      src={ADSTERRA_POPUNDER_SRC}
     />
   );
 }
