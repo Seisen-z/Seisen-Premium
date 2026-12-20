@@ -53,8 +53,12 @@ export default function GetKeyPage() {
 
   // Resumes after the user returns from a checkpoint (and refreshes when switching back to this tab).
   useEffect(() => {
-    const result = new URLSearchParams(window.location.search).get('r');
-    if (result && RESULTS[result]) setMessage(RESULTS[result]);
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get('r');
+    if (result) {
+      if (RESULTS[result]) setMessage(RESULTS[result]);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
     const refresh = () => {
       if (resetPendingRef.current) return;
       fetch('/api/getkey/status').then(r => r.json()).then(s => { if (s.active && !resetPendingRef.current) setSession(s); }).catch(() => {});
@@ -112,6 +116,7 @@ export default function GetKeyPage() {
 
   const resetSession = (nextExtend: string | null = null) => {
     resetPendingRef.current = true;
+    try { localStorage.setItem('seisen_getkey_cp_ads', '0'); } catch {}
     setSession(null);
     setExtendKey(nextExtend);
     setMessage('');
@@ -259,6 +264,15 @@ export default function GetKeyPage() {
                         </button>
                       )}
                       {inProgress && <span className="text-sm text-white/55">{session.done} of {session.need} done</span>}
+                      {inProgress && (
+                        <button
+                          type="button"
+                          onClick={() => resetSession(null)}
+                          className="text-xs font-semibold text-white/45 underline-offset-2 transition hover:text-white hover:underline"
+                        >
+                          Cancel
+                        </button>
+                      )}
                     </div>
                   </>
                 )}
