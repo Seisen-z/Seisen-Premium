@@ -24,12 +24,16 @@ const BANNER_728X90 = bannerSnippet('6f34e5c3480da689f3fa8a5a2f1dc46d', 728, 90)
 const BANNER_300X250 = bannerSnippet('dcaf8094629a4a3b11a254dfd23decc9', 300, 250);
 const BANNER_320X50 = bannerSnippet('3c1c17e529b6f213b6395274612a71a6', 320, 50);
 
+const firedButtons = new Set<string>();
+
 /**
  * Opens the Smartlink / Direct Link in a new tab synchronously inside a click handler.
- * No time or total limit.
+ * Each button (`key`) triggers its ad once per page visit / tab and resets on a new tab or refresh.
  */
-export function triggerDirectLink(): void {
+export function triggerDirectLink(key = 'default'): void {
   if (ADS_DISABLED || !ADSTERRA_SMARTLINK) return;
+  if (firedButtons.has(key)) return;
+  firedButtons.add(key);
   window.open(ADSTERRA_SMARTLINK, '_blank', 'noopener,noreferrer');
 }
 

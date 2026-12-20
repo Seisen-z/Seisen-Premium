@@ -10,6 +10,7 @@ import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 const LOADER = `loadstring(game:HttpGet("https://api.junkie-development.de/api/v1/luascripts/public/8ac2e97282ac0718aeeb3bb3856a2821d71dc9e57553690ab508ebdb0d1569da/download"))()`;
 const KEYS_STORAGE = 'seisen_free_keys';
+const KEYS_TTL_MS = 30 * 86_400_000; // 30 days
 const TIERS = [
   { hours: 8, checkpoints: 2 },
   { hours: 12, checkpoints: 3 },
@@ -39,10 +40,11 @@ export default function GetKeyPage() {
   const [busy, setBusy] = useState(false);
   const [keyCopied, setKeyCopied] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ key: string; expiresAt?: string | null }[]>([]);
+  const [showSaved, setShowSaved] = useState(false);
   const [extendKey, setExtendKey] = useState<string | null>(null);
 
   const handleCopy = async () => {
-    triggerDirectLink();
+    triggerDirectLink('copy-loader');
     await copyToClipboard(LOADER);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -65,17 +67,34 @@ export default function GetKeyPage() {
     };
   }, []);
 
-  // Keys live in this browser only; each visit asks the server which of them still exist and when they run out.
+  // Keys live in this browser for 30 days; each visit asks the server which of them still exist and when they run out.
   const syncSaved = async (add?: string) => {
-    let keys: string[] = [];
-    try { keys = JSON.parse(localStorage.getItem(KEYS_STORAGE) || '[]'); } catch {}
-    keys = keys.filter(k => typeof k === 'string');
-    if (add && !keys.includes(add)) keys.unshift(add);
-    keys = keys.slice(0, 10);
-    if (!keys.length) return;
+    const now = Date.now();
+    let rawList: unknown[] = [];
+    try { rawList = JSON.parse(localStorage.getItem(KEYS_STORAGE) || '[]'); } catch {}
+    if (!Array.isArray(rawList)) rawList = [];
+    const entries: { key: string; savedAt: number }[] = rawList
+      .map(item => {
+        if (typeof item === 'string') return { key: item, savedAt: now };
+        if (item && typeof item === 'object' && typeof (item as { key?: unknown }).key === 'string') {
+          const savedAt = typeof (item as { savedAt?: unknown }).savedAt === 'number' ? (item as { savedAt: number }).savedAt : now;
+          return { key: (item as { key: string }).key, savedAt };
+        }
+        return null;
+      })
+      .filter((e): e is { key: string; savedAt: number } => !!e && now - e.savedAt < KEYS_TTL_MS);
+    if (add && !entries.some(e => e.key === add)) entries.unshift({ key: add, savedAt: now });
+    const trimmed = entries.slice(0, 10);
+    if (!trimmed.length) {
+      localStorage.setItem(KEYS_STORAGE, '[]');
+      setSaved([]);
+      return;
+    }
+    const savedAtByKey = new Map(trimmed.map(e => [e.key, e.savedAt]));
+    const keys = trimmed.map(e => e.key);
     const res = await fetch('/api/getkey/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keys }) }).then(r => r.ok ? r.json() : null).catch(() => null);
     const list: { key: string; expiresAt?: string | null }[] = res?.keys ?? keys.map(key => ({ key }));
-    localStorage.setItem(KEYS_STORAGE, JSON.stringify(list.map(k => k.key)));
+    localStorage.setItem(KEYS_STORAGE, JSON.stringify(list.map(k => ({ key: k.key, savedAt: savedAtByKey.get(k.key) ?? now }))));
     setSaved(list);
   };
 
@@ -104,7 +123,7 @@ export default function GetKeyPage() {
   };
 
   const claimNow = async () => {
-    triggerDirectLink();
+    triggerDirectLink('claim');
     setBusy(true);
     setMessage('');
     try {
@@ -116,7 +135,7 @@ export default function GetKeyPage() {
   };
 
   const copyKey = async (key: string) => {
-    triggerDirectLink();
+    triggerDirectLink('copy');
     await copyToClipboard(key);
     setKeyCopied(key);
     setTimeout(() => setKeyCopied(null), 2000);
@@ -180,7 +199,7 @@ export default function GetKeyPage() {
                         {keyCopied === session.key ? 'Copied' : 'Copy'}
                       </button>
                     </div>
-                    <button type="button" onClick={() => { triggerDirectLink(); setSession(null); setExtendKey(null); }} className="mt-3 text-xs font-semibold text-white/60 underline-offset-2 transition hover:text-white hover:underline">Get another key</button>
+                    <button type="button" onClick={() => { triggerDirectLink('another'); setSession(null); setExtendKey(null); }} className="mt-3 text-xs font-semibold text-white/60 underline-offset-2 transition hover:text-white hover:underline">Get another key</button>
                   </div>
                 ) : (
                   <>
@@ -198,7 +217,7 @@ export default function GetKeyPage() {
                           role="radio"
                           aria-checked={shownTier === tier.hours}
                           disabled={inProgress}
-                          onClick={() => { triggerDirectLink(); setHours(tier.hours); }}
+                          onClick={() => { triggerDirectLink('tier'); setHours(tier.hours); }}
                           className={'rounded-xl border px-3 py-3 text-left transition disabled:cursor-not-allowed ' +
                             (shownTier === tier.hours ? 'border-primary-400 bg-primary-400/10' : 'border-white/10 bg-white/[0.03] hover:border-white/30')}
                         >
@@ -234,7 +253,20 @@ export default function GetKeyPage() {
 
                 {saved.length > 0 && !inProgress && (
                   <div className="mt-8 border-t border-white/10 pt-6">
-                    <p className="text-[11px] font-semibold uppercase tracking-widest text-white/40">Your keys · saved in this browser</p>
+                    <button
+                      type="button"
+                      onClick={() => setShowSaved(v => !v)}
+                      aria-expanded={showSaved}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-left transition hover:border-white/25"
+                    >
+                      <span className="text-[11px] font-semibold uppercase tracking-widest text-white/60">
+                        Your keys ({saved.length}) · saved for 30 days
+                      </span>
+                      <span className="text-xs font-semibold text-primary-300">
+                        {showSaved ? 'Hide' : 'Show'}
+                      </span>
+                    </button>
+                    {showSaved && (
                     <ul className="mt-3 grid gap-2">
                       {saved.map(item => (
                         <li key={item.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
@@ -248,7 +280,7 @@ export default function GetKeyPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => { triggerDirectLink(); setSession(null); setExtendKey(item.key); setMessage(''); }}
+                              onClick={() => { triggerDirectLink('extend'); setSession(null); setExtendKey(item.key); setMessage(''); }}
                               className={'rounded-full px-3 py-1.5 text-xs font-semibold transition ' + (extendKey === item.key ? 'bg-primary-300 text-black' : 'bg-primary-400 text-black hover:bg-primary-300')}
                             >
                               Extend
@@ -257,6 +289,7 @@ export default function GetKeyPage() {
                         </li>
                       ))}
                     </ul>
+                    )}
                   </div>
                 )}
                 <p className="mt-3 text-xs text-white/40">Each checkpoint opens in a new tab. Come back here after finishing it.</p>
@@ -288,7 +321,7 @@ export default function GetKeyPage() {
 
                   <Link
                     href="/premium"
-                    onClick={() => triggerDirectLink()}
+                    onClick={() => triggerDirectLink('see-plans')}
                     className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-5 py-3 text-sm font-semibold text-black transition hover:bg-primary-300"
                   >
                     See plans <ArrowRight size={15} aria-hidden="true" />
