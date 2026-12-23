@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const payment = await new TicketDatabase().getPayment(id);
   const keys: string[] = payment?.generated_keys ?? [];
   if (!payment || keys.length === 0) {
-    return NextResponse.json({ status: payment?.status === 'key_failed' ? 'key_failed' : 'pending' });
+    return NextResponse.json({ status: payment?.payment_status === 'key_failed' ? 'key_failed' : 'pending' });
   }
   return NextResponse.json({
     status: 'completed',

@@ -58,7 +58,7 @@ export default function ClientSupportContent() {
   const fetchTickets = async () => {
       try {
           const apiUrl = getApiUrl();
-          const res = await fetch(`${apiUrl}/api/tickets?email=${email}`);
+          const res = await fetch(`${apiUrl}/api/tickets`);
           const data = await res.json();
           if (data.success) {
               setTickets(data.tickets);
@@ -80,7 +80,6 @@ export default function ClientSupportContent() {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                  email,
                   subject,
                   category,
                   message

@@ -80,14 +80,14 @@ export class TicketDatabase {
     const { data, error } = await this.client
       .from('tickets')
       .select('*')
-      .eq('user_email', email)
+      .ilike('user_email', email.replace(/[\\%_]/g, '\\$&'))
       .order('created_at', { ascending: false });
 
     if (error) {
       console.error('Error fetching tickets by email:', error);
       return [];
     }
-    return data;
+    return data.filter((t: any) => t.user_email?.toLowerCase() === email.toLowerCase());
   }
 
   async addReply(ticketId: string | number, replyData: any) {

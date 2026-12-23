@@ -37,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         else {
           localStorage.removeItem('client_email');
           localStorage.removeItem('client_auth');
+          // A leftover readable cookie would make the login page bounce straight back here.
+          document.cookie = 'discord_session=; path=/; max-age=0';
         }
       })
       .catch(() => {

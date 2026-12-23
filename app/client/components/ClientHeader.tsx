@@ -24,7 +24,7 @@ export default function ClientHeader() {
 
   useEffect(() => {
     if (email) {
-      fetch(`/api/tickets?email=${email}`)
+      fetch('/api/tickets')
         .then(r => r.json())
         .then(d => {
           if (d.success && d.tickets) {

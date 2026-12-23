@@ -12,7 +12,7 @@ import CommunityVoices from '@/components/sections/CommunityVoices';
 import { ResponsiveBannerAd } from '@/components/GetKeyAds';
 import PurchaseCounter from '@/components/ui/PurchaseCounter';
 import { useCart } from '@/lib/client/cart';
-import { isPremiumPlan, PREMIUM_PLANS, PREMIUM_PLAN_ORDER, robuxAvailable, type PremiumPlan } from '@/lib/premium-plans';
+import { isPremiumPlan, PREMIUM_PLANS, PREMIUM_PLAN_ORDER, robuxAvailable, paymentMethodsText, type PremiumPlan } from '@/lib/premium-plans';
 import { reiyaBody, reiyaHeading } from '@/app/reiya/_components/fonts';
 
 // Flip NEXT_PUBLIC_CRYPTO_ENABLED=true in the environment to turn crypto checkout on.
@@ -33,7 +33,7 @@ const faqs = [
   { question: 'How do I get premium?',  answer: 'Pick how long, choose how you want to pay, and your key is delivered as soon as the payment is confirmed.' },
   { question: 'Is this a subscription?', answer: 'No. Each purchase is a one-time key: 1 week, 1 month or lifetime. Nothing renews automatically; weekly and monthly keys simply end, and a lifetime key never expires.' },
   { question: "What's included?",       answer: 'All premium scripts, no key system, priority support, early access to new features, and exclusive updates.' },
-  { question: 'Can I pay with crypto?', answer: 'Crypto is coming back soon. Until then, pay with PayPal, or with Robux.' },
+  { question: 'Can I pay with crypto?', answer: CRYPTO_ENABLED ? 'Yes. Choose Crypto as the payment method before checkout.' : 'Not right now. You can pay with ' + paymentMethodsText() + '.' },
   { question: 'Refund Policy',          answer: 'All sales are final. We do not offer refunds, so please make sure you are certain before purchasing.' },
   { question: 'Need help?',             answer: 'Join our Discord server for support or open a ticket for payment assistance.' },
 ];

@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, Crown, KeyRound, Play, RefreshCw, Shie
 import { fetchScripts } from '@/lib/scripts';
 import { fetchVideos } from '@/lib/videos';
 import { getRecentTestimonials } from '@/lib/testimonials';
-import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER } from '@/lib/premium-plans';
+import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER, paymentMethodsText } from '@/lib/premium-plans';
 import { fetchGameIcons } from '@/lib/server/thumbnails';
 import ThumbImage from '@/components/home/ThumbImage';
 import TestimonialSlider from '@/components/home/TestimonialSlider';
@@ -71,9 +71,9 @@ async function fetchExecutionStats() {
 
 const FAQ = [
   { q: 'Is Seisen free to use?', a: 'Yes. Free scripts are open to everyone with no sign-up. Complete the quick key step and you are in. Premium removes the key system entirely.' },
-  { q: 'What does Premium include?', a: 'Every script (free and premium), no key system, priority support and early access to new releases, as a 1, 3, 6 or 12-month key. Nothing renews automatically.' },
+  { q: 'What does Premium include?', a: 'Every script (free and premium), no key system, priority support and early access to new releases, as a 1-week, 1-month or lifetime key. Nothing renews automatically.' },
   { q: 'How does the key system work?', a: 'Complete the checkpoint on the Get Key page and you receive a key that lasts from 1 hour up to 48 hours. Premium members skip this completely.' },
-  { q: 'What payment methods are accepted?', a: 'PayPal and Robux, with crypto coming soon. Your key is delivered automatically as soon as the payment is confirmed.' },
+  { q: 'What payment methods are accepted?', a: paymentMethodsText() + '. Your key is delivered automatically as soon as the payment is confirmed.' },
   { q: 'Is it safe to use Seisen scripts?', a: 'Every script is tested and verified before release. As with any third-party script, we recommend using an alt account.' },
 ];
 
@@ -334,7 +334,7 @@ export default async function HomePage() {
                 );
               })}
             </ul>
-            <p className="mt-4 text-xs text-white/70">One-time keys. Nothing renews. Pay with PayPal or Robux.</p>
+            <p className="mt-4 text-xs text-white/70">One-time keys. Nothing renews. Pay with {paymentMethodsText()}.</p>
             <Link href="/premium" className="mt-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-5 py-3 text-sm font-semibold text-black transition hover:bg-primary-300">
               See Premium plans <ArrowRight size={15} aria-hidden="true" />
             </Link>

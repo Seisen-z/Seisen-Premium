@@ -2,6 +2,7 @@
 
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
+import { paymentMethodsText } from '@/lib/premium-plans';
 
 const FAQS = [
   {
@@ -10,7 +11,7 @@ const FAQS = [
   },
   {
     q: 'What does Premium include?',
-    a: 'Full access to every script (free and premium), no key system ever, priority support, and early access to new releases. Available as 1, 3, 6 or 12-month keys.',
+    a: 'Full access to every script (free and premium), no key system ever, priority support, and early access to new releases. Available as 1-week, 1-month or lifetime keys.',
   },
   {
     q: 'How does the key system work?',
@@ -18,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'What payment methods are accepted?',
-    a: 'We accept PayPal and Robux, with crypto coming soon. Keys are delivered automatically once the payment is confirmed.',
+    a: 'We accept ' + paymentMethodsText() + '. Keys are delivered automatically once the payment is confirmed.',
   },
   {
     q: 'Is it safe to use Seisen scripts?',

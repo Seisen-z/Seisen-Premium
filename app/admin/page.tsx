@@ -298,8 +298,8 @@ export default function AdminPage() {
   const handleCompose = async (e: React.FormEvent) => {
     e.preventDefault(); setComposing(true);
     try {
-      const { ticket } = await (await fetch('/api/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: compData.email, subject: compData.subject, category: 'other', message: compData.message }) })).json();
       const tok = localStorage.getItem('adminToken');
+      const { ticket } = await (await fetch('/api/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ email: compData.email, subject: compData.subject, category: 'other', message: compData.message }) })).json();
       await fetch(`/api/admin/tickets/${ticket.ticketNumber}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ status: 'replied' }) });
       setTickets(p => [{ id: ticket.id, ticket_number: ticket.ticketNumber, user_name: compData.email.split('@')[0], user_email: compData.email, subject: compData.subject, status: 'replied', created_at: new Date().toISOString() }, ...p]);
       setCompose(false); setCompData({ email: '', subject: '', message: '' });

@@ -36,3 +36,11 @@ export const CRYPTO_ENABLED = true;
 export function cryptoSwitchedOn(): boolean {
   return CRYPTO_ENABLED && process.env.NEXT_PUBLIC_CRYPTO_ENABLED === 'true';
 }
+
+/** The payment methods that are switched on, as text: "PayPal" or "PayPal and crypto". */
+export function paymentMethodsText(): string {
+  const methods = ['PayPal'];
+  if (PREMIUM_PLAN_ORDER.some(robuxAvailable)) methods.push('Robux');
+  if (cryptoSwitchedOn()) methods.push('crypto');
+  return methods.length > 1 ? methods.slice(0, -1).join(', ') + ' and ' + methods.at(-1) : methods[0];
+}

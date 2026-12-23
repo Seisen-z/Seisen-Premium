@@ -22,7 +22,7 @@ const socialLinks = [
   { href: 'https://www.youtube.com/@SeisenHub',  label: 'YouTube',  type: 'svg'   as const },
   { href: 'https://discord.gg/F4sAf6z8Ph',       label: 'Discord',  type: 'svg'   as const },
   { href: 'https://www.tiktok.com/@seisen.hub',   label: 'TikTok',   type: 'svg'   as const },
-  { href: 'https://rscripts.net/@SeisenHub',      label: 'RScripts', type: 'img'   as const, src: 'https://rscripts.net/logo.svg' },
+  { href: 'https://rscripts.net/@SeisenHub',      label: 'RScripts', type: 'img'   as const, src: '/images/rscripts.webp' },
   { href: 'https://haxhell.com/user/seisenhub',   label: 'HaxHell',  type: 'img'   as const, src: 'https://haxhell.com/_next/image?url=%2Fimages%2Flogo%2Flogo.ico&w=32&q=75', white: true },
 ];
 
@@ -134,7 +134,7 @@ export default function Dock() {
   useEffect(() => {
     const email = localStorage.getItem('client_email');
     if (email) {
-      fetch(`/api/tickets?email=${email}`)
+      fetch('/api/tickets')
         .then(r => r.json())
         .then(d => { if (d.success && d.tickets) setHasUnread(d.tickets.some((t: any) => t.status === 'replied')); })
         .catch(() => {});

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useAuth } from '@/lib/client/auth';
 import { Card } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { Loader2, Send, User, ShieldAlert, Clock, ArrowLeft, CheckCircle } from 'lucide-react';
@@ -32,7 +31,6 @@ interface Reply {
 
 export default function TicketDetailPage() {
   const { id } = useParams();
-  const { email } = useAuth();
   const router = useRouter();
   
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -93,11 +91,7 @@ export default function TicketDetailPage() {
           const res = await fetch(`${apiUrl}/api/tickets/${id}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                  message: replyMessage,
-                  authorName: email?.split('@')[0] || 'User',
-                  authorType: 'user'
-              })
+              body: JSON.stringify({ message: replyMessage })
           });
           
           const data = await res.json();

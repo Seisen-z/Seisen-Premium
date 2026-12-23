@@ -59,7 +59,9 @@ export default function AdminTicketDetail() {
     const fetchTicketDetails = async () => {
         try {
             const apiUrl = getApiUrl();
-            const res = await fetch(`${apiUrl}/api/tickets/${id}`); // Public fetch is fine
+            const res = await fetch(`${apiUrl}/api/tickets/${id}`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('adminToken')}` },
+            });
             const data = await res.json();
             
             if (data.success) {
@@ -82,12 +84,8 @@ export default function AdminTicketDetail() {
             const apiUrl = getApiUrl();
             const res = await fetch(`${apiUrl}/api/tickets/${id}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    message: replyMessage,
-                    authorName: 'Support Team',
-                    authorType: 'admin' // Mark as staff/admin
-                })
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken')}` },
+                body: JSON.stringify({ message: replyMessage })
             });
             
             const data = await res.json();

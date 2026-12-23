@@ -1,5 +1,6 @@
 'use client';
 
+import { paymentMethodsText } from '@/lib/premium-plans';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -45,7 +46,7 @@ const faqItems = [
     questions: [
       {
         q: 'What payment methods are accepted?',
-        a: 'We accept PayPal and Robux. All methods process instantly.',
+        a: 'We accept ' + paymentMethodsText() + '. Your key is delivered as soon as the payment is confirmed.',
       },
       {
         q: 'Can I get a refund?',
