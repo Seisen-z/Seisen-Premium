@@ -119,6 +119,28 @@ export class JunkieKeySystem {
     return match ? { id: match.id, expires_at: match.expires_at ?? null } : null;
   }
 
+  /** True only for an existing premium key that is not cancelled or expired. Throws if the key service fails. */
+  async isActivePremiumKey(keyValue: string): Promise<boolean> {
+    const url = new URL('https://api.jnkie.com/api/v2/keys');
+    url.searchParams.set('key', keyValue);
+    url.searchParams.set('provider_id', String(this.providerId));
+    url.searchParams.set('limit', '10');
+
+    const res = await fetch(url.toString(), {
+      headers: { 'Authorization': `Bearer ${this.apiKey}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`Key lookup failed: HTTP ${res.status}`);
+
+    const keys: any[] = (await res.json())?.keys ?? [];
+    const match = keys.find((k: any) => k.key_value === keyValue);
+    return !!match
+      && match.is_premium === true
+      && match.is_invalidated !== true
+      && (!match.expires_at || new Date(match.expires_at).getTime() > Date.now());
+  }
+
   async extendKey(keyId: number, addDays: number, currentExpiresAt: string | null): Promise<boolean> {
     const base = currentExpiresAt ? new Date(currentExpiresAt) : new Date();
     if (base.getTime() < Date.now()) base.setTime(Date.now());

@@ -1,5 +1,12 @@
 import { NextRequest } from 'next/server';
 import { supabase } from '@/lib/server/db';
+import { createJunkieFromEnv } from '@/lib/server/junkie';
+import { getClientIp, rateLimit, rateLimitResponse } from '@/lib/server/rate-limit';
+
+const refuse = (message: string, status: number) => new Response(`-- ${message}`, {
+  status,
+  headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' },
+});
 
 async function getGamelistUrls(listUrl: string): Promise<Record<string, string>> {
   const res = await fetch(listUrl, { next: { revalidate: 300 } });
@@ -13,11 +20,26 @@ async function getGamelistUrls(listUrl: string): Promise<Record<string, string>>
   return urls;
 }
 
+/** Needs an active premium key, sent as the X-Script-Key header or ?key=. */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ universeId: string }> }
 ) {
   const { universeId } = await params;
+
+  const limit = rateLimit(`run:premium:${getClientIp(req)}`, 30, 60 * 1000);
+  if (!limit.allowed) return rateLimitResponse(limit);
+
+  const key = (req.headers.get('x-script-key') ?? req.nextUrl.searchParams.get('key') ?? '').trim();
+  if (!key || key.length > 200) return refuse('A premium key is required.', 401);
+  try {
+    if (!await createJunkieFromEnv().isActivePremiumKey(key)) {
+      return refuse('This key is not an active premium key.', 403);
+    }
+  } catch (error) {
+    console.error('[run/premium] key check failed:', error);
+    return refuse('Could not check your key. Try again later.', 503);
+  }
 
   // Fetch gamelist config from Supabase (falls back to default)
   let premiumUrl = 'https://raw.githubusercontent.com/Ken-884/roblox/refs/heads/main/premium/gamelist.lua';
@@ -57,6 +79,6 @@ export async function GET(
   const content = await scriptRes.text();
   return new Response(content, {
     status: 200,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'private, no-store' },
   });
 }
