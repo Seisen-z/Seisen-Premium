@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Check, Crown, KeyRound, Terminal } from 'lucide-react';
+import { SITE_URL } from '@/lib/site';
 import { fetchScripts, scriptSlug } from '@/lib/scripts';
 import CopyLoaderButton from '@/components/scripts/CopyLoaderButton';
 import { ResponsiveBannerAd } from '@/components/GetKeyAds';
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     openGraph: {
       title: `${script.name} Script — Seisen Hub`,
       description,
-      url: `https://seisen.store/scripts/${slug}`,
+      url: `${SITE_URL}/scripts/${slug}`,
       type: 'website',
     },
   };
@@ -63,7 +64,7 @@ export default async function ScriptDetailPage({ params }: { params: Promise<{ s
     applicationCategory: 'GameApplication',
     operatingSystem: 'Windows, Android, iOS',
     description: script.description || `Latest working ${script.name} Roblox script in Seisen Hub.`,
-    url: `https://seisen.store/scripts/${slug}`,
+    url: `${SITE_URL}/scripts/${slug}`,
     offers: {
       '@type': 'Offer',
       price: tier.toLowerCase().includes('free') ? '0' : '4.99',

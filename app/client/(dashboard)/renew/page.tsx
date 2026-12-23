@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth, readDiscordSession } from '@/lib/client/auth';
 import { Calendar, CheckCircle, Clock, Key, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
+import { findRenewableOrder } from '@/lib/order-status';
 import { getApiUrl } from '@/lib/utils';
 
 type Status = 'idle' | 'creating' | 'processing' | 'success' | 'error';
@@ -27,7 +28,7 @@ function RenewContent() {
   // Load subscription data
   useEffect(() => {
     if (isAuthenticated && email) {
-      fetch(`/api/client/data?email=${encodeURIComponent(email)}`)
+      fetch('/api/client/data')
         .then(r => r.json())
         .then(json => { if (json.success) setData(json.data); })
         .catch(console.error)
@@ -108,11 +109,7 @@ function RenewContent() {
   const expiresAt    = subscription?.expiresAt ? new Date(subscription.expiresAt) : null;
 
   // Key from most recent monthly order
-  const monthlyOrder = data?.orders?.find((o: any) =>
-    (o.tier || '').toLowerCase() === 'monthly' &&
-    (o.payment_status === 'COMPLETED' || o.payment_status === 'paid') &&
-    Array.isArray(o.generated_keys) && o.generated_keys.length > 0
-  );
+  const monthlyOrder = findRenewableOrder<any>(data?.orders ?? []);
   const keyValue: string | null = monthlyOrder?.generated_keys?.[0] ?? null;
   const maskedKey = keyValue
     ? keyValue.slice(0, 6) + '••••••••••••••••' + keyValue.slice(-6)

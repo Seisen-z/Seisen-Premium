@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { fontDisplay, fontBody, fontCode } from '@/lib/fonts';
 import './globals.css';
+import { SITE_URL } from '@/lib/site';
 import Dock from '@/components/layout/Dock';
 import VisitorTracker from '@/components/layout/VisitorTracker';
 import CustomCursor from '@/components/ui/CustomCursor';
@@ -12,15 +13,15 @@ import AdBlockGate from '@/components/AdBlockGate';
 import { CornerBannerAd, PopunderAd, SocialBarAd } from '@/components/GetKeyAds';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://seisen.store'),
-  alternates: { canonical: '/' },
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: './' }, // each page's own address,
   title: { default: 'Seisen — Roblox Script Hub & Tools', template: '%s — Seisen' },
   description: 'Verified Roblox scripts, Seisen Hub free and premium access, Reiya Account Manager, and Trackstat. Always updated and tested before release.',
   keywords: ['roblox scripts', 'seisen hub', 'seisen', 'premium roblox scripts', 'free roblox scripts', 'reiya account manager', 'trackstat'],
   openGraph: {
     type: 'website',
     siteName: 'Seisen',
-    url: 'https://seisen.store',
+    url: SITE_URL,
     title: 'Seisen — Roblox Script Hub & Tools',
     description: 'Verified Roblox scripts, Seisen Hub free and premium access, Reiya Account Manager, and Trackstat.',
   },
@@ -46,17 +47,17 @@ const SITE_JSON_LD = {
     {
       '@type': 'Organization',
       name: 'Seisen',
-      url: 'https://seisen.store',
-      logo: 'https://seisen.store/icon.png',
+      url: SITE_URL,
+      logo: SITE_URL + '/icon.png',
       sameAs: ['https://discord.gg/F4sAf6z8Ph'],
     },
     {
       '@type': 'WebSite',
       name: 'Seisen',
-      url: 'https://seisen.store',
+      url: SITE_URL,
       potentialAction: {
         '@type': 'SearchAction',
-        target: 'https://seisen.store/scripts?q={search_term_string}',
+        target: SITE_URL + '/scripts?q={search_term_string}',
         'query-input': 'required name=search_term_string',
       },
     },

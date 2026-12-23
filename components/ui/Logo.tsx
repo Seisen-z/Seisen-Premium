@@ -8,8 +8,8 @@ export const Logo: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className
       // This background is then "masked" by the image shape, making the logo the color of the theme.
       className={cn("bg-current", className)}
       style={{
-        maskImage: "url('/images/logo%20seisen.png')",
-        WebkitMaskImage: "url('/images/logo%20seisen.png')",
+        maskImage: "url('/images/logo-mask.webp')",
+        WebkitMaskImage: "url('/images/logo-mask.webp')",
         maskSize: 'contain',
         WebkitMaskSize: 'contain',
         maskRepeat: 'no-repeat',

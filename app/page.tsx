@@ -5,6 +5,7 @@ import { fetchScripts } from '@/lib/scripts';
 import { fetchVideos } from '@/lib/videos';
 import { getRecentTestimonials } from '@/lib/testimonials';
 import { PREMIUM_PLANS, PREMIUM_PLAN_ORDER } from '@/lib/premium-plans';
+import { fetchGameIcons } from '@/lib/server/thumbnails';
 import ThumbImage from '@/components/home/ThumbImage';
 import TestimonialSlider from '@/components/home/TestimonialSlider';
 import { ResponsiveBannerAd } from '@/components/GetKeyAds';
@@ -110,6 +111,8 @@ export default async function HomePage() {
   const featured = sorted[0];
   const second = sorted[1];
   const grid = sorted.slice(0, 6);
+  const icons = await fetchGameIcons(grid.map(s => s.universeId));
+  const icon = (id?: string) => (id ? icons[id] : undefined);
 
   const members = discord.memberCount > 0 ? discord.memberCount.toLocaleString() + '+' : '2,000+';
   const stats: [string, string][] = [
@@ -132,7 +135,7 @@ export default async function HomePage() {
           <Image
             src="/script-hub-hero.png"
             alt="A panoramic Roblox-style adventure combining Seisen Hub game heroes, pets, gardens, mines and floating worlds"
-            fill priority sizes="100vw" className="-z-20 object-cover object-[63%_center]"
+            fill priority fetchPriority="high" sizes="100vw" className="-z-20 object-cover object-[63%_center]"
           />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/20 to-black/40" />
 
@@ -187,7 +190,7 @@ export default async function HomePage() {
 
           <div className="mt-10 grid gap-4 md:grid-cols-[1.3fr_0.8fr_0.9fr]">
             <div className="relative min-h-[320px] overflow-hidden rounded-3xl bg-raised">
-              <ThumbImage universeId={featured?.universeId} className="absolute inset-0 size-full" />
+              <ThumbImage url={icon(featured?.universeId)} className="absolute inset-0 size-full" />
               <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
               <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-white">
                 <div><p className="text-xs text-white/70">Just updated</p><p className="text-xl font-semibold">{featured?.name ?? 'Seisen Hub'}</p></div>
@@ -201,7 +204,7 @@ export default async function HomePage() {
             </div>
             <div className="flex flex-col rounded-3xl bg-surface p-3">
               <div className="relative min-h-[170px] flex-1 overflow-hidden rounded-2xl bg-raised">
-                <ThumbImage universeId={second?.universeId} className="absolute inset-0 size-full" />
+                <ThumbImage url={icon(second?.universeId)} className="absolute inset-0 size-full" />
               </div>
               <div className="px-3 pb-3 pt-4 text-center">
                 <p className="text-sm text-ink-muted">Premium starts at <strong className="text-ink">€{PREMIUM_PLANS.weekly.price}</strong></p>
@@ -212,10 +215,9 @@ export default async function HomePage() {
 
           <dl className="mt-14 grid grid-cols-2 gap-y-8 md:grid-cols-4 md:divide-x md:divide-line">
             {stats.map(([value, label]) => (
-              <div key={label} className="text-center">
-                <dt className="sr-only">{label}</dt>
+              <div key={label} className="flex flex-col-reverse text-center">
+                <dt className="mt-2 text-xs text-ink-subtle">{label}</dt>
                 <dd className="text-4xl font-medium tracking-tight text-secondary-300 md:text-5xl">{value}</dd>
-                <p className="mt-2 text-xs text-ink-subtle">{label}</p>
               </div>
             ))}
           </dl>
@@ -254,7 +256,7 @@ export default async function HomePage() {
             {grid.map(script => (
               <Link key={script.id} href={'/scripts?q=' + encodeURIComponent(script.name)} className="group block">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-raised">
-                  <ThumbImage universeId={script.universeId} className="size-full transition duration-500 group-hover:scale-105" />
+                  <ThumbImage url={icon(script.universeId)} className="size-full transition duration-500 group-hover:scale-105" />
                   <span className={'absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold text-black ' + (script.type === 'Premium' ? 'bg-accent-400' : 'bg-accent-400')}>
                     {script.type === 'Premium' ? 'Premium' : script.displayType === 'Free & Premium' ? 'Free & Premium' : 'Free'}
                   </span>
@@ -285,8 +287,7 @@ export default async function HomePage() {
               {videos.slice(0, 3).map(video => (
                 <a key={video.id} href={video.url} target="_blank" rel="noreferrer" className="group block rounded-3xl bg-page p-3 ring-1 ring-line">
                   <div className="relative aspect-video overflow-hidden rounded-2xl bg-raised">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={video.thumbnail} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
+                    <Image src={video.thumbnail} alt="" fill sizes="(min-width: 1024px) 350px, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
                     <span className="absolute inset-0 grid place-items-center"><span className="grid size-12 place-items-center rounded-full bg-primary-400 text-black shadow-lg"><Play size={18} className="fill-neutral-950" aria-hidden="true" /></span></span>
                   </div>
                   <p className="line-clamp-2 px-2 pb-2 pt-4 text-sm font-medium">{video.title}</p>
@@ -305,7 +306,7 @@ export default async function HomePage() {
             <p className="mt-3 max-w-md text-sm text-ink-muted">Start free. Go Premium when you are tired of key systems.</p>
             <div className="mt-8 overflow-hidden rounded-2xl bg-page ring-1 ring-line">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs text-ink-muted"><tr><th className="px-4 py-3 font-medium"> </th><th className="px-3 py-3 font-medium">Free</th><th className="px-3 py-3 font-medium text-accent-300">Premium</th></tr></thead>
+                <thead className="text-xs text-ink-muted"><tr><th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">Feature</span></th><th scope="col" className="px-3 py-3 font-medium">Free</th><th scope="col" className="px-3 py-3 font-medium text-accent-300">Premium</th></tr></thead>
                 <tbody className="divide-y divide-line">
                   {[
                     ['Scripts', freeCount + ' free', premiumCount + ' premium'],
@@ -313,9 +314,9 @@ export default async function HomePage() {
                     ['Key lasts', '1h to 48h', 'Your whole plan'],
                     ['Ads', 'Yes', 'No'],
                   ].map(([label, free, premium]) => (
-                    <tr key={label}><td className="px-4 py-3 text-ink-subtle">{label}</td><td className="px-3 text-ink-muted">{free}</td><td className="px-3 font-medium">{premium}</td></tr>
+                    <tr key={label}><th scope="row" className="px-4 py-3 font-normal text-ink-subtle">{label}</th><td className="px-3 text-ink-muted">{free}</td><td className="px-3 font-medium">{premium}</td></tr>
                   ))}
-                  <tr><td className="px-4 py-3 text-ink-subtle">Priority support</td><td className="px-3 text-ink-subtle">-</td><td className="px-3"><Check size={16} className="text-success" aria-label="Included" /></td></tr>
+                  <tr><th scope="row" className="px-4 py-3 font-normal text-ink-subtle">Priority support</th><td className="px-3 text-ink-subtle">-</td><td className="px-3"><Check size={16} className="text-success" aria-label="Included" /></td></tr>
                 </tbody>
               </table>
             </div>
@@ -372,7 +373,7 @@ export default async function HomePage() {
                 <div className="flex -space-x-2.5">
                   {discord.members.slice(0, 4).map(m => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={m.id} src={m.avatar_url} alt={m.username} className="size-9 rounded-full border-2 border-page object-cover" />
+                    <img key={m.id} src={m.avatar_url} alt={m.username} width={36} height={36} loading="lazy" className="size-9 rounded-full border-2 border-page object-cover" />
                   ))}
                 </div>
                 <p className="text-sm text-ink-muted"><strong className="text-ink">{members}</strong> members<br />on Discord</p>
@@ -410,8 +411,8 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-6">
             <p className="max-w-xl text-3xl leading-tight font-medium tracking-tight md:text-5xl">The Roblox script hub made for players.</p>
             <div className="text-sm text-ink-muted">
-              <a href="mailto:support@seisen.store" className="block hover:text-ink">support@seisen.store</a>
-              <a href="https://discord.gg/F4sAf6z8Ph" target="_blank" rel="noopener noreferrer" className="block hover:text-ink">discord.gg/F4sAf6z8Ph</a>
+              <a href="mailto:support@seisen.store" className="block py-1 hover:text-ink">support@seisen.store</a>
+              <a href="https://discord.gg/F4sAf6z8Ph" target="_blank" rel="noopener noreferrer" className="block py-1 hover:text-ink">discord.gg/F4sAf6z8Ph</a>
             </div>
           </div>
           <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-xs text-ink-subtle">

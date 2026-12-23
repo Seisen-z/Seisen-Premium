@@ -2,11 +2,13 @@ import 'server-only';
 
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { EmailService } from './email';
+import { SITE_URL } from '@/lib/site';
 import {
   REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_PURCHASE_ID, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan,
 } from '@/lib/reiya-purchase';
 
-export const REIYA_SITE_ORIGIN = 'https://seisen.store';
+/** Both of the site's own addresses, so checkout works whichever one Vercel serves. */
+export const REIYA_SITE_ORIGINS: readonly string[] = [SITE_URL, 'https://seisen.store'];
 export const CLAIM_TTL_SECONDS = 48 * 60 * 60;
 const PAYPAL_SUBSCRIPTION = /^I-[A-Z0-9]{1,48}$/;
 
@@ -71,7 +73,7 @@ export function purchaseOrigin(request: Request): string {
   if (!mode) throw new ReiyaPurchaseError(503, 'Reiya Premium is temporarily unavailable.');
   const requestUrl = new URL(request.url);
   const sameOrigin = origin === requestUrl.origin;
-  if (sameOrigin && origin === REIYA_SITE_ORIGIN) return REIYA_SITE_ORIGIN;
+  if (sameOrigin && REIYA_SITE_ORIGINS.includes(origin)) return origin;
   const local = requestUrl.protocol === 'http:'
     && ['localhost', '127.0.0.1', '[::1]'].includes(requestUrl.hostname);
   if (mode === 'sandbox' && sameOrigin && local) return requestUrl.origin;
@@ -226,7 +228,7 @@ async function payPalPlanId(plan: ReiyaPlan): Promise<string> {
   if (!product) {
     await paypal('/v1/catalogs/products', {
       id: PAYPAL_PRODUCT_ID, name: 'Reiya Account Manager', type: 'SERVICE', category: 'SOFTWARE',
-      description: 'Reiya Account Manager subscriptions', home_url: REIYA_SITE_ORIGIN + '/reiya',
+      description: 'Reiya Account Manager subscriptions', home_url: SITE_URL + '/reiya',
     }, 'reiya-product-v1');
   }
   const listed = await paypal<{ plans?: PayPalPlan[] }>(

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { SITE_URL } from '@/lib/site';
 import {
   ArrowDown, Boxes, Check, ChevronDown, Clock, Cloud, Download, GripVertical, KeyRound, Languages, Layers,
   LockKeyhole, PanelLeftClose, RefreshCw, ShieldCheck, Sparkles, Star, Users, Wrench,
 } from 'lucide-react';
 import { downloadPath, latestReiyaRelease } from '@/lib/server/reiya-release';
-import { REIYA_PLANS, REIYA_PURCHASE_ID, isReiyaPlan } from '@/lib/reiya-purchase';
+import { REIYA_PLANS } from '@/lib/reiya-purchase';
 import { reiyaBillingMode, reiyaCheckoutEnabled, reiyaPrepaidEnabled } from '@/lib/server/reiya-purchase';
 import { reiyaCryptoEnabled, reiyaRobuxItem } from '@/lib/server/reiya-prepaid';
 import ReiyaCheckout from './ReiyaCheckout';
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/reiya' },
   openGraph: {
     type: 'website',
-    url: 'https://seisen.store/reiya',
+    url: SITE_URL + '/reiya',
     title: 'Reiya Account Manager — Free Roblox Account Manager',
     description: 'Save, organize, and launch all your Roblox accounts from one fast, encrypted Windows app.',
     images: ['/reiya/screens/home.webp'],
@@ -68,12 +69,12 @@ const FAQ = [
   { q: 'How do updates work?', a: 'Reiya checks for updates every hour and downloads them in the background. When one is ready, press Restart Reiya and it installs in a few seconds. Every update is signed and checked before it installs.' },
 ];
 
-export default async function ReiyaPage({ searchParams }: { searchParams: Promise<{ purchase?: string | string[]; cancelled?: string | string[]; plan?: string | string[] }> }) {
-  const [release, query, stats, thumbs] = await Promise.all([
-    latestReiyaRelease().catch(() => null), searchParams, liveStats(), hubThumbnails(),
+// Do not read searchParams here: it would make the page render on demand for every visitor.
+// ReiyaCheckout reads ?purchase=, ?cancelled= and ?plan= in the browser.
+export default async function ReiyaPage() {
+  const [release, stats, thumbs] = await Promise.all([
+    latestReiyaRelease().catch(() => null), liveStats(), hubThumbnails(),
   ]);
-  const purchaseId = typeof query.purchase === 'string' && REIYA_PURCHASE_ID.test(query.purchase) ? query.purchase : undefined;
-  const initialPlan = isReiyaPlan(query.plan) ? query.plan : undefined;
   const downloadHref = release ? downloadPath(release) : '#download';
 
   const reiyaJsonLd = {
@@ -85,8 +86,8 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Windows 10, Windows 11',
         softwareVersion: release?.version,
-        url: 'https://seisen.store/reiya',
-        screenshot: 'https://seisen.store/reiya/screens/home.webp',
+        url: SITE_URL + '/reiya',
+        screenshot: SITE_URL + '/reiya/screens/home.webp',
         description: 'Free Windows Roblox account manager to save, organize, launch multiple accounts at once, and back them up with AES-256-GCM encryption.',
         offers: [
           { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'EUR' },
@@ -393,9 +394,6 @@ export default async function ReiyaPage({ searchParams }: { searchParams: Promis
             <ReiyaCheckout
               checkoutEnabled={reiyaCheckoutEnabled()}
               sandbox={reiyaBillingMode() === 'sandbox'}
-              purchaseId={purchaseId}
-              cancelled={query.cancelled === '1'}
-              initialPlan={initialPlan}
               prepaidEnabled={reiyaPrepaidEnabled()}
               cryptoEnabled={reiyaCryptoEnabled()}
               robux={{

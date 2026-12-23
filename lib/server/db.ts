@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import bcrypt from 'bcryptjs';
+import { isPaidStatus } from '@/lib/order-status';
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
@@ -302,11 +303,12 @@ export class TicketDatabase {
     });
   }
 
+  /** Matches the email in any letter case: older orders kept the capitals the buyer typed. */
   async getUserPayments(email: string) {
     const { data, error } = await this.client
       .from('payments')
       .select('*, license_keys(key_value)')
-      .eq('payer_email', email)
+      .ilike('payer_email', email.replace(/[\\%_]/g, '\\$&'))
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -314,7 +316,7 @@ export class TicketDatabase {
       return [];
     }
 
-    return data.map((payment: any) => {
+    return data.filter((p: any) => p.payer_email?.toLowerCase() === email.toLowerCase()).map((payment: any) => {
         if (payment.license_keys?.length) {
             payment.generated_keys = payment.license_keys.map((k: any) => k.key_value);
         } else if (typeof payment.generated_keys === 'string') {
@@ -597,18 +599,7 @@ export class TicketDatabase {
   }
 
   async checkUserExists(email: string) {
-    const { data, error } = await this.client
-        .from('payments')
-        .select('id')
-        .eq('payer_email', email)
-        .eq('payment_status', 'COMPLETED')
-        .limit(1);
-    
-    if (error) {
-        console.error('Error checking user existence:', error);
-        return false;
-    }
-    return data && data.length > 0;
+    return (await this.getUserPayments(email)).some((p: any) => isPaidStatus(p.payment_status));
   }
 
   async createVerificationCode(email: string, code: string) {

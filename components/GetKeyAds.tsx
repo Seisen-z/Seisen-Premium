@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { X } from 'lucide-react';
+import { useAdsReady } from '@/lib/client/ads-ready';
 
 const CHECKPOINT_AD_KEY = 'seisen_getkey_cp_ads';
 const ADS_BEFORE_CHECKPOINT = 2;
@@ -67,7 +68,8 @@ export function triggerCheckpointAd(): boolean {
  */
 export function SocialBarAd() {
   const pathname = usePathname();
-  if (ADS_DISABLED || pathname?.startsWith('/trackstat')) return null;
+  const adsReady = useAdsReady();
+  if (!adsReady || ADS_DISABLED || pathname?.startsWith('/trackstat')) return null;
   return (
     <Script
       id="adsterra-social-bar"
@@ -83,7 +85,8 @@ export function SocialBarAd() {
  */
 export function PopunderAd() {
   const pathname = usePathname();
-  if (ADS_DISABLED || pathname?.startsWith('/trackstat')) return null;
+  const adsReady = useAdsReady();
+  if (!adsReady || ADS_DISABLED || pathname?.startsWith('/trackstat')) return null;
   return (
     <Script
       id="adsterra-popunder"
@@ -97,11 +100,22 @@ export function PopunderAd() {
 /**
  * Renders an ad-network banner snippet inside a sandboxed iframe so it works
  * cleanly with React/Next.js and cannot alter the main page layout, cookies, or DOM.
+ * It loads only when the slot is near the viewport, so a slot hidden at this screen size never loads.
  */
 function AdFrame({ html, width, height, label }: { html: string; width: number; height: number; label: string }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  if (!mounted) return <div style={{ width, height }} className="max-w-full" />;
+  const slotRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  const adsReady = useAdsReady();
+  useEffect(() => {
+    const slot = slotRef.current;
+    if (!adsReady || !slot) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { setNear(true); observer.disconnect(); }
+    }, { rootMargin: '300px' });
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [adsReady]);
+  if (!near) return <div ref={slotRef} style={{ width, height }} className="max-w-full" />;
   const doc = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center;width:100%;height:100%;}</style></head><body>${html}</body></html>`;
   return (
     <iframe
@@ -126,7 +140,7 @@ export function ResponsiveBannerAd({ label = 'Sponsored banner' }: { label?: str
   if (ADS_DISABLED) return null;
   return (
     <div className="flex flex-col items-center gap-1.5">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/30">Sponsored</span>
+      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60">Sponsored</span>
       <div className="hidden max-w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-surface/60 p-1.5 md:flex">
         <AdFrame html={BANNER_728X90} width={728} height={90} label={label} />
       </div>
@@ -156,7 +170,7 @@ export function CornerBannerAd() {
       className="fixed bottom-4 right-4 z-40 hidden max-w-[calc(100vw-2rem)] rounded-2xl border border-white/15 bg-surface/95 p-2 shadow-2xl backdrop-blur sm:block"
     >
       <div className="mb-1 flex items-center justify-between gap-2 px-1">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">Sponsored</span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/60">Sponsored</span>
         <button
           type="button"
           onClick={close}

@@ -25,7 +25,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (isAuthenticated && email) {
-      fetch(`/api/client/data?email=${encodeURIComponent(email!)}`)
+      fetch('/api/client/data')
         .then(r => r.json())
         .then(json => { if (json.success) setData(json.data); })
         .catch(console.error)
@@ -54,6 +54,7 @@ export default function DashboardPage() {
 
   const STATUS_COLORS: Record<string, string> = {
     COMPLETED: 'bg-[rgba(94,234,212,0.1)] text-[var(--accent)] border-[rgba(94,234,212,0.25)]',
+    completed: 'bg-[rgba(94,234,212,0.1)] text-[var(--accent)] border-[rgba(94,234,212,0.25)]',
     paid:       'bg-[rgba(94,234,212,0.1)] text-[var(--accent)] border-[rgba(94,234,212,0.25)]',
     PENDING:    'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
     FAILED:     'bg-red-500/10 text-red-400 border-red-500/20',

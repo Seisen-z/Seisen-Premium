@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { Menu, X, User, Crown } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { AnimatePresence, motion } from 'framer-motion';
 
 const YoutubeIcon = () => (
   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
@@ -40,7 +39,7 @@ function SocialLink({ href, label, type, src, white }: typeof socialLinks[number
     >
       {type === 'img' ? (
         <img
-          src={src} alt={label}
+          src={src} alt={label} width={14} height={14} loading="lazy"
           className="w-3.5 h-3.5 object-contain rounded-sm transition-all duration-150"
           style={{ filter: white ? (hov ? 'brightness(0) invert(1)' : 'brightness(0) invert(1) opacity(0.25)') : (hov ? 'brightness(1)' : 'brightness(0.35)') }}
         />
@@ -100,10 +99,9 @@ function NavPill({ pathname }: { pathname: string }) {
       >
         {/* Sliding pill — container-relative coords, scroll-proof */}
         {pill.ready && (
-          <motion.div
-            className="absolute top-1 bottom-1 rounded-full pointer-events-none bg-primary-400"
-            animate={{ left: pill.left, width: pill.width }}
-            transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+          <div
+            className="absolute top-1 bottom-1 rounded-full pointer-events-none bg-primary-400 transition-[left,width] duration-300 ease-out"
+            style={{ left: pill.left, width: pill.width }}
           />
         )}
 
@@ -132,7 +130,6 @@ export default function Dock() {
   const pathname  = usePathname();
   const [isOpen, setIsOpen]     = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const email = localStorage.getItem('client_email');
@@ -145,12 +142,6 @@ export default function Dock() {
   }, [pathname]);
 
   useEffect(() => { setIsOpen(false); }, [pathname]);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const isClient = pathname.startsWith('/client');
 
@@ -239,22 +230,17 @@ export default function Dock() {
       </div>
 
       {/* ── Mobile Menu ─────────────────────────────────────── */}
-      <AnimatePresence>
         {isOpen && (
           <>
-            <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
+            <div
               onClick={() => setIsOpen(false)}
               className="fixed inset-0 z-[1800] md:hidden"
               style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
             />
 
-            <motion.div
-              initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
+            <div
               className="fixed top-16 left-0 right-0 z-[1900] md:hidden py-2"
-              style={{ backgroundColor: 'rgba(8,8,8,0.96)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }}
+              style={{ animation: 'fadeUp 0.15s ease-out', backgroundColor: 'rgba(8,8,8,0.96)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }}
             >
               {navLinks.map(({ href, label }) => {
                 const active = pathname === href;
@@ -310,10 +296,9 @@ export default function Dock() {
                   <Crown className="w-4 h-4" /> Go Premium
                 </Link>
               </div>
-            </motion.div>
+            </div>
           </>
         )}
-      </AnimatePresence>
     </>
   );
 }

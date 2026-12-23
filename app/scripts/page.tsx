@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { fetchScripts } from '@/lib/scripts';
+import { fetchGameIcons } from '@/lib/server/thumbnails';
 import ScriptsClient from '@/components/scripts/ScriptsClient';
 
 export const metadata: Metadata = {
@@ -24,13 +25,15 @@ async function fetchLastUpdated(): Promise<string | null> {
   }
 }
 
-export default async function ScriptsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string }> }) {
-  const params = await searchParams;
+// Do not read searchParams here: it would make the page render on demand for every visitor.
+// ScriptsClient applies ?q= and ?filter= in the browser.
+export default async function ScriptsPage() {
   const [scripts, lastUpdated] = await Promise.all([
     fetchScripts(),
     fetchLastUpdated(),
   ]);
 
-  const initialFilter = params.filter === 'free' || params.filter === 'premium' ? params.filter : 'all';
-  return <ScriptsClient initialScripts={scripts} lastUpdated={lastUpdated} initialQuery={(params.q ?? '').slice(0, 80)} initialFilter={initialFilter} />;
+  const icons = await fetchGameIcons(scripts.map(s => s.universeId));
+
+  return <ScriptsClient initialScripts={scripts} initialThumbnails={icons} lastUpdated={lastUpdated} />;
 }

@@ -25,9 +25,8 @@ interface Script {
 
 interface ScriptsClientProps {
   initialScripts: Script[];
+  initialThumbnails: Record<string, string>;
   lastUpdated?: string | null;
-  initialQuery?: string;
-  initialFilter?: 'all' | 'free' | 'premium';
 }
 
 const LOADER = `loadstring(game:HttpGet("https://api.junkie-development.de/api/v1/luascripts/public/8ac2e97282ac0718aeeb3bb3856a2821d71dc9e57553690ab508ebdb0d1569da/download"))()`;
@@ -39,23 +38,27 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-export default function ScriptsClient({ initialScripts, lastUpdated, initialQuery = '', initialFilter = 'all' }: ScriptsClientProps) {
-  const [searchQuery, setSearchQuery]   = useState(initialQuery);
-  const [filter, setFilter]             = useState<'all' | 'free' | 'premium'>(initialFilter);
+export default function ScriptsClient({ initialScripts, initialThumbnails, lastUpdated }: ScriptsClientProps) {
+  const [searchQuery, setSearchQuery]   = useState('');
+  const [filter, setFilter]             = useState<'all' | 'free' | 'premium'>('all');
   const [copiedId, setCopiedId]         = useState<string | null>(null);
-  const [thumbnails, setThumbnails]     = useState<Record<string, string>>({});
+  const [thumbnails, setThumbnails]     = useState<Record<string, string>>(initialThumbnails);
   const [selected, setSelected]         = useState<Script | null>(null);
   const panelRef                        = useRef<HTMLDivElement>(null);
   const [mounted, setMounted]           = useState(false);
   useEffect(() => {
     setMounted(true);
+    const params = new URLSearchParams(window.location.search);
+    const urlFilter = params.get('filter');
+    setSearchQuery((params.get('q') ?? '').slice(0, 80));
+    if (urlFilter === 'free' || urlFilter === 'premium') setFilter(urlFilter);
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
   }, []);
 
-  // Fetch thumbnails
+  // Fetch any thumbnails the server could not resolve
   useEffect(() => {
-    const ids = initialScripts.map(s => s.universeId).filter(Boolean) as string[];
+    const ids = initialScripts.map(s => s.universeId).filter(id => id && !initialThumbnails[id]) as string[];
     const chunks: string[][] = [];
     for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
     chunks.forEach(async chunk => {
@@ -71,7 +74,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated, initialQuer
         }
       } catch { /* silent */ }
     });
-  }, [initialScripts]);
+  }, [initialScripts, initialThumbnails]);
 
   // Close panel on outside click
   useEffect(() => {
@@ -187,13 +190,13 @@ export default function ScriptsClient({ initialScripts, lastUpdated, initialQuer
                       transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                     />
                   )}
-                  <span className="relative z-10">{f} <span className="ml-1 opacity-50">{counts[f]}</span></span>
+                  <span className="relative z-10">{f} <span className="ml-1 opacity-80">{counts[f]}</span></span>
                 </button>
               ))}
             </div>
 
             {/* Last updated */}
-            {lastUpdated && (
+            {mounted && lastUpdated && (
               <span className="text-xs hidden sm:block" style={{ color: 'var(--text-muted)' }}>
                 Updated {timeAgo(lastUpdated)}
               </span>
@@ -208,8 +211,8 @@ export default function ScriptsClient({ initialScripts, lastUpdated, initialQuer
           {filtered.length > 0 ? (
             <>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              <AnimatePresence mode="popLayout">
-              {filtered.map(script => {
+              <AnimatePresence mode="popLayout" initial={false}>
+              {filtered.map((script, i) => {
                 const thumb       = script.universeId ? thumbnails[script.universeId] : null;
                 const thumbLoading = !!script.universeId && !thumb;
                 const isSelected  = selected?.id === script.id;
@@ -254,6 +257,9 @@ export default function ScriptsClient({ initialScripts, lastUpdated, initialQuer
                         src={thumb}
                         alt={script.name}
                         fill
+                        loading={i < 4 ? 'eager' : 'lazy'}
+                        fetchPriority={i < 4 ? 'high' : 'auto'}
+                        sizes="(min-width: 1280px) 17vw, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
@@ -363,6 +369,7 @@ export default function ScriptsClient({ initialScripts, lastUpdated, initialQuer
                     src={thumbnails[selected.universeId]}
                     alt={selected.name}
                     fill
+                    sizes="384px"
                     className="object-cover"
                   />
                 ) : (

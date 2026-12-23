@@ -5,7 +5,7 @@ import {
   REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_PURCHASE_ID, REIYA_ROBUX, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPlan,
 } from '@/lib/reiya-purchase';
 import {
-  CLAIM_TTL_SECONDS, REIYA_SITE_ORIGIN, ReiyaPurchaseError, database, digest, fulfillPrepaidOrder, limit,
+  CLAIM_TTL_SECONDS, REIYA_SITE_ORIGINS, ReiyaPurchaseError, database, digest, fulfillPrepaidOrder, limit,
   reiyaPrepaidEnabled, type Order,
 } from '@/lib/server/reiya-purchase';
 import { ROBUX_ENABLED, cryptoSwitchedOn } from '@/lib/premium-plans';
@@ -28,7 +28,7 @@ export function prepaidOrigin(request: Request): string {
   const origin = request.headers.get('origin');
   const url = new URL(request.url);
   const local = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (origin === url.origin && (origin === REIYA_SITE_ORIGIN || local)) return origin;
+  if (origin === url.origin && (REIYA_SITE_ORIGINS.includes(origin) || local)) return origin;
   throw new ReiyaPurchaseError(403, 'Open the Reiya purchase page to continue.');
 }
 

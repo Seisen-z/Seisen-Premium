@@ -16,6 +16,7 @@ const TIER_COLORS: Record<string, string> = {
 
 const STATUS_COLORS: Record<string, string> = {
   COMPLETED: 'bg-[rgba(94,234,212,0.1)] text-[var(--accent)] border-[rgba(94,234,212,0.25)]',
+  completed: 'bg-[rgba(94,234,212,0.1)] text-[var(--accent)] border-[rgba(94,234,212,0.25)]',
   paid:      'bg-[rgba(94,234,212,0.1)] text-[var(--accent)] border-[rgba(94,234,212,0.25)]',
   PENDING:   'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
   FAILED:    'bg-red-500/10 text-red-400 border-red-500/20',
@@ -28,7 +29,7 @@ export default function OrdersPage() {
 
   useEffect(() => {
     if (isAuthenticated && email) {
-      fetch(`/api/client/data?email=${encodeURIComponent(email)}`)
+      fetch('/api/client/data')
         .then(res => res.json())
         .then(data => {
           if (data.success && data.data?.orders) setOrders(data.data.orders);

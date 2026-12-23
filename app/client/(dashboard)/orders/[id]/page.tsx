@@ -31,7 +31,7 @@ export default function OrderDetailsPage() {
 
     const fetchOrderDetails = async () => {
         try {
-            const res = await fetch(`/api/orders/${params.id}?email=${encodeURIComponent(email!)}`);
+            const res = await fetch(`/api/orders/${params.id}`);
             const json = await res.json();
             
             if (json.success) {

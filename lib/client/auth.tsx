@@ -21,30 +21,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    // 1. Check localStorage (email OTP flow)
-    const storedEmail = localStorage.getItem('client_email');
-    const storedAuth  = localStorage.getItem('client_auth');
-
-    if (storedEmail && storedAuth === 'true') {
-      setEmail(storedEmail);
-      setIsAuthenticated(true);
-      setIsLoading(false);
-      return;
-    }
-
-    // 2. Fallback: Discord session cookie
-    const ds = readDiscordSession();
-    if (ds) {
-      // Use Discord email if available, otherwise "discord:<id>" as identifier
-      const identifier = ds.email || `discord:${ds.id}`;
+    const signIn = (identifier: string) => {
       setEmail(identifier);
       setIsAuthenticated(true);
-      // Persist so refreshes keep the session
       localStorage.setItem('client_email', identifier);
       localStorage.setItem('client_auth', 'true');
-    }
-
-    setIsLoading(false);
+    };
+    // The server's signed cookies decide who is logged in (they last 7 days); localStorage only mirrors them.
+    fetch('/api/auth/checkout-status', { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error('Session check failed'))))
+      .then(session => {
+        const discord = session.loggedIn ? readDiscordSession() : null;
+        if (session.email) signIn(session.email);
+        else if (discord) signIn(`discord:${discord.id}`);
+        else {
+          localStorage.removeItem('client_email');
+          localStorage.removeItem('client_auth');
+        }
+      })
+      .catch(() => {
+        // Offline or a server error: keep the last known login instead of signing the customer out.
+        const stored = localStorage.getItem('client_email');
+        if (stored && localStorage.getItem('client_auth') === 'true') signIn(stored);
+      })
+      .finally(() => setIsLoading(false));
   }, []);
 
   const login = async (emailInput: string) => {

@@ -1,44 +1,41 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { isPaidStatus } from '@/lib/order-status';
 import { useAuth } from '@/lib/client/auth';
 import { FileCode, Clock, ShieldCheck, AlertCircle, Copy, Check, Star, X } from 'lucide-react';
 
 const LOADSTRING = `loadstring(game:HttpGet("https://api.jnkie.com/api/v1/luascripts/public/d78ef9f0c5183f52d0e84d7efed327aa9a7abfb995f4ce86c22c3a7bc4d06a6f/download"))()`;
 
-function ReviewModal({ email, onDone }: { email: string | null; onDone: () => void }) {
+function ReviewModal({ onDone }: { onDone: () => void }) {
   const [rating, setRating] = useState(0);
   const [hovered, setHovered] = useState(0);
-  const [selectedGame, setSelectedGame] = useState('');
-  const [games, setGames] = useState<string[]>([]);
+  const [error, setError] = useState('');
   const [content, setContent] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
-    fetch('/api/games')
-      .then(r => r.json())
-      .then(d => { if (d.games) setGames([...d.games, 'Other']); })
-      .catch(() => setGames(['Blox Fruits', 'Pet Simulator 99', 'Anime Defenders', 'Fisch', 'Rivals', 'Da Hood', 'Other']));
-  }, []);
-
   const handleSubmit = async () => {
     if (rating === 0 || submitting) return;
     setSubmitting(true);
+    setError('');
     try {
-      await fetch('/api/reviews', {
+      const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: email || null,
           display_name: displayName.trim() || null,
           rating,
-          game: selectedGame || null,
           content: content.trim() || null,
         }),
       });
-    } catch { /* non-critical */ }
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error);
+    } catch (e) {
+      setError((e instanceof Error && e.message) || 'Could not save your review. Try again later.');
+      setSubmitting(false);
+      return;
+    }
     setSubmitted(true);
     setTimeout(onDone, 1200);
   };
@@ -86,25 +83,6 @@ function ReviewModal({ email, onDone }: { email: string | null; onDone: () => vo
               </div>
 
               <div>
-                <p className="text-sm font-medium text-[#888] mb-2">Which game? <span className="text-[#444] text-xs">(optional)</span></p>
-                <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1 custom-scrollbar">
-                  {games.map((game) => (
-                    <button
-                      key={game}
-                      onClick={() => setSelectedGame(selectedGame === game ? '' : game)}
-                      className={`px-3 py-2 rounded-lg border text-xs font-medium text-left transition-colors ${
-                        selectedGame === game
-                          ? 'bg-[var(--accent)]/10 border-[var(--accent)]/20 text-[var(--accent)]'
-                          : 'bg-[#111] border-[#1a1a1a] text-[#555] hover:border-[#222] hover:text-[#999]'
-                      }`}
-                    >
-                      {game}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
                 <p className="text-sm font-medium text-[#888] mb-1.5">Display Name <span className="text-[#444] text-xs">(optional)</span></p>
                 <input
                   type="text"
@@ -125,7 +103,9 @@ function ReviewModal({ email, onDone }: { email: string | null; onDone: () => vo
                   className="w-full px-3 py-2.5 bg-[#111] border border-[#1a1a1a] rounded-xl focus:border-[#333] text-white text-sm outline-none transition-colors placeholder:text-[#333] resize-none"
                 />
                 <p className="text-xs text-[#333] text-right mt-1">{content.length}/500</p>
+                <p className="text-xs text-[#888]">Your name and review may be shown publicly on the site.</p>
               </div>
+              {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
             </div>
 
             <div className="px-6 pb-6 flex gap-3 border-t border-[#1a1a1a] pt-4">
@@ -167,12 +147,12 @@ export default function ClientScriptPage() {
     setCopyHistory(history);
 
     if (isAuthenticated && email) {
-      fetch(`/api/client/data?email=${encodeURIComponent(email)}`)
+      fetch('/api/client/data')
         .then(res => res.json())
         .then(data => {
           if (data.success && data.data?.orders?.length > 0) {
             const hasPaid = data.data.orders.some((o: any) =>
-              o.payment_status === 'COMPLETED' || o.payment_status === 'paid'
+              isPaidStatus(o.payment_status)
             );
             setHasAccess(hasPaid);
           }
@@ -217,7 +197,7 @@ export default function ClientScriptPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-8 space-y-6">
-      {showReview && <ReviewModal email={email ?? null} onDone={handleReviewDone} />}
+      {showReview && <ReviewModal onDone={handleReviewDone} />}
 
       <div>
         <h1 className="text-2xl font-bold text-white">Script</h1>

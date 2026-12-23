@@ -1,16 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { LayoutDashboard, ShoppingBag, FileCode, Headset, LogOut } from 'lucide-react';
 import { useAuth, readDiscordSession, DiscordSession } from '@/lib/client/auth';
 
 export default function ClientHeader() {
   const pathname = usePathname();
-  const { email, logout } = useAuth();
+  const router = useRouter();
+  const { email, logout, isLoading, isAuthenticated } = useAuth();
   const [hasUnread, setHasUnread] = useState(false);
   const [discord, setDiscord] = useState<DiscordSession | null>(null);
+
+  // The header is on every signed-in page, so an expired login goes back to the login page from any of them.
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) router.push('/client/login');
+  }, [isLoading, isAuthenticated, router]);
 
   useEffect(() => {
     setDiscord(readDiscordSession());

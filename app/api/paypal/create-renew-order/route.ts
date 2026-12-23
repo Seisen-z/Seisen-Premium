@@ -1,5 +1,7 @@
 import { PREMIUM_PLANS } from '@/lib/premium-plans';
 import { NextRequest, NextResponse } from 'next/server';
+import { findRenewableOrder } from '@/lib/order-status';
+import { signedInOrders } from '@/lib/server/client-orders';
 import { PayPalSDK } from '@/lib/server/paypal';
 import { rateLimit, rateLimitResponse, getClientIp } from '@/lib/server/rate-limit';
 
@@ -10,14 +12,13 @@ export async function POST(req: NextRequest) {
     const limitResult = rateLimit(`paypal:create-renew-order:${getClientIp(req)}`, 5, 60_000);
     if (!limitResult.allowed) return rateLimitResponse(limitResult);
 
-    const rawSession = req.cookies.get('discord_session')?.value;
-    if (!rawSession) {
+    // Check before taking money that there is a key to extend.
+    const client = await signedInOrders(req.headers.get('cookie'));
+    if (!client?.discord) {
       return NextResponse.json({ error: 'Discord login is required.' }, { status: 401 });
     }
-    try {
-      JSON.parse(Buffer.from(decodeURIComponent(rawSession), 'base64').toString('utf-8'));
-    } catch {
-      return NextResponse.json({ error: 'Invalid Discord session. Please log in again.' }, { status: 401 });
+    if (!findRenewableOrder(client.orders)) {
+      return NextResponse.json({ error: 'No monthly key found for your account.' }, { status: 404 });
     }
 
     const paypal = new PayPalSDK({

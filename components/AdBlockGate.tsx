@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAdsReady } from '@/lib/client/ads-ready';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
 
 const PROBE_URL = 'https://bicea.org/14/0def71c407be0a247a2954a16d4de7c8';
@@ -15,8 +16,10 @@ const PROBE_URL = 'https://bicea.org/14/0def71c407be0a247a2954a16d4de7c8';
  */
 export default function AdBlockGate() {
   const [blocked, setBlocked] = useState(false);
+  const adsReady = useAdsReady();
 
   useEffect(() => {
+    if (!adsReady) return; // the probe downloads ad code, so it waits with the ads
     let cancelled = false;
 
     const check = async () => {
@@ -49,7 +52,7 @@ export default function AdBlockGate() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [adsReady]);
 
   if (!blocked) return null;
 

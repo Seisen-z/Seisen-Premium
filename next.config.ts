@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   },
   // Enable image optimization for external domains
   images: {
+    // Keep optimized images for a month instead of re-encoding them every few hours.
+    // Rename a file in /public when you replace it, or the old version stays cached.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: 'https',

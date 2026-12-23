@@ -1,38 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { TicketDatabase } from '@/lib/server/db';
-import { readDiscordAuth } from '@/lib/server/clientSession';
-
-const db = new TicketDatabase();
+import { isPaidStatus } from '@/lib/order-status';
+import { signedInOrders } from '@/lib/server/client-orders';
 
 export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
-    const email = searchParams.get('email');
-
-    if (!email) {
-      return NextResponse.json({ error: 'Email required' }, { status: 400 });
-    }
-
-    // Fetch Payments. Discord-only accounts (no email on the Discord profile) sign in as "discord:<id>";
-    // those are matched by Discord ID and only for the logged-in Discord user, so nobody can read another's orders.
-    const auth = readDiscordAuth(req.headers.get('cookie'));
-    let payments: any[];
-    if (email.startsWith('discord:')) {
-      if (!auth || auth.id !== email.slice('discord:'.length)) {
-        return NextResponse.json({ error: 'Discord login required' }, { status: 401 });
-      }
-      payments = await db.getUserPaymentsByDiscordId(auth.id);
-    } else {
-      payments = await db.getUserPayments(email);
-      // Orders are no longer tied to a PayPal email, so also include the logged-in Discord user's orders.
-      if (auth) {
-        const seen = new Set(payments.map((p: any) => p.id ?? p.transaction_id));
-        for (const p of await db.getUserPaymentsByDiscordId(auth.id)) {
-          if (!seen.has(p.id ?? p.transaction_id)) payments.push(p);
-        }
-        payments.sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)));
-      }
-    }
+    const client = await signedInOrders(req.headers.get('cookie'));
+    if (!client) return NextResponse.json({ error: 'Log in to see your orders.' }, { status: 401 });
+    const payments: any[] = client.orders;
 
     // Calculate Stats
     const totalOrders = payments.length;
@@ -46,7 +20,7 @@ export async function GET(req: NextRequest) {
     let subscription: { tier: string; expiresAt: string | null; daysRemaining: number | null } | null = null;
 
     const activePaid = payments.find((p: any) =>
-      (p.payment_status === 'COMPLETED' || p.payment_status === 'paid') &&
+      isPaidStatus(p.payment_status) &&
       ['weekly', 'monthly', 'quarterly', 'semiannual', 'annual', 'lifetime'].includes((p.tier || '').toLowerCase())
     );
 
@@ -77,7 +51,7 @@ export async function GET(req: NextRequest) {
             stats: { totalOrders, totalSpent, activePlan, accountStatus },
             subscription,
         }
-    });
+    }, { headers: { 'Cache-Control': 'no-store' } });
 
   } catch (error: any) {
     console.error('Client Data API Error:', error);

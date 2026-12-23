@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { findRenewableOrder } from '@/lib/order-status';
+import { signedInOrders } from '@/lib/server/client-orders';
 import { PayPalSDK } from '@/lib/server/paypal';
 import { createJunkieFromEnv } from '@/lib/server/junkie';
 import { TicketDatabase } from '@/lib/server/db';
@@ -13,27 +15,30 @@ export async function POST(req: NextRequest) {
     const { orderID } = await req.json();
     if (!orderID) return NextResponse.json({ error: 'Order ID required' }, { status: 400 });
 
-    // Read Discord session
-    let discordUser: { id: string; tag: string; avatar?: string } | null = null;
-    try {
-      const rawSession = req.cookies.get('discord_session')?.value;
-      if (rawSession) {
-        const normalizedSession = rawSession.includes('%') ? decodeURIComponent(rawSession) : rawSession;
-        discordUser = JSON.parse(Buffer.from(normalizedSession, 'base64').toString('utf-8'));
-      }
-    } catch { /* non-fatal */ }
-
-    if (!discordUser?.id) {
+    // 1. Find the signed-in customer's most recent monthly key, before any money is taken
+    const client = await signedInOrders(req.headers.get('cookie'));
+    const discordUser = client?.discord;
+    if (!client || !discordUser) {
       return NextResponse.json({ error: 'Discord login required to renew.' }, { status: 401 });
     }
+    const monthlyOrder = findRenewableOrder(client.orders);
+    if (!monthlyOrder) {
+      return NextResponse.json({ error: 'No monthly key found for your account. You have not been charged.' }, { status: 404 });
+    }
+    const keyValue: string = monthlyOrder.generated_keys[0];
 
+    const junkie = createJunkieFromEnv();
+    const junkieKey = await junkie.findKeyByValue(keyValue);
+    if (!junkieKey) {
+      return NextResponse.json({ error: 'Could not find your key in the key system. You have not been charged. Contact support.' }, { status: 502 });
+    }
+
+    // 2. Capture payment
     const paypal = new PayPalSDK({
       clientId: process.env.PAYPAL_CLIENT_ID || '',
       clientSecret: process.env.PAYPAL_CLIENT_SECRET || '',
       sandboxMode: process.env.PAYPAL_SANDBOX === 'true',
     });
-
-    // 1. Capture payment
     const captureData = await paypal.captureOrder(orderID);
     const paymentInfo = paypal.extractPaymentInfo(captureData);
     if (paymentInfo.status !== 'COMPLETED') {
@@ -41,36 +46,14 @@ export async function POST(req: NextRequest) {
     }
     await paypal.addTrackingToReleaseFunds(paymentInfo.transactionId);
 
-    // 2. Find the user's most recent monthly key from DB
-    const db = new TicketDatabase();
-    const payments = await db.getUserPaymentsByDiscordId(discordUser.id);
-    const monthlyOrder = payments?.find((p: any) =>
-      (p.tier || '').toLowerCase() === 'monthly' &&
-      (p.payment_status === 'COMPLETED' || p.payment_status === 'paid') &&
-      Array.isArray(p.generated_keys) && p.generated_keys.length > 0
-    );
-
-    if (!monthlyOrder) {
-      return NextResponse.json({ error: 'No active monthly key found for your account.' }, { status: 404 });
-    }
-
-    const keyValue: string = monthlyOrder.generated_keys[0];
-
-    // 3. Find that key in Junkie and extend it by 30 days
-    const junkie = createJunkieFromEnv();
-    const junkieKey = await junkie.findKeyByValue(keyValue);
-
-    if (!junkieKey) {
-      return NextResponse.json({ error: 'Could not find your key in the key system. Contact support.' }, { status: 502 });
-    }
-
+    // 3. Extend the key by 30 days
     const extended = await junkie.extendKey(junkieKey.id, 30, junkieKey.expires_at);
     if (!extended) {
       return NextResponse.json({ error: 'Failed to extend your key. Contact support with your transaction ID.' }, { status: 502 });
     }
 
     // 4. Save renewal record for billing history
-    await db.savePayment({
+    await new TicketDatabase().savePayment({
       transactionId: paymentInfo.transactionId,
       payerEmail: paymentInfo.payerEmail,
       payerId: paymentInfo.payerId,

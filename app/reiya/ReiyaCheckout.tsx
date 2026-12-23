@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import CryptoCoins from '@/components/checkout/CryptoCoins';
-import { REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_TERMS_VERSION, type ReiyaPayMethod, type ReiyaPlan } from '@/lib/reiya-purchase';
+import { REIYA_PLANS, REIYA_PREPAID_TERM_DAYS, REIYA_PURCHASE_ID, REIYA_TERMS_VERSION, isReiyaPlan, type ReiyaPayMethod, type ReiyaPlan } from '@/lib/reiya-purchase';
 
 const plans = ['pro', 'business'] as const;
 const FEATURES: Record<ReiyaPlan, string[]> = {
@@ -25,10 +25,6 @@ async function request<T>(path: string, body: object): Promise<T> {
 interface Props {
   checkoutEnabled: boolean;
   sandbox: boolean;
-  purchaseId: string | undefined;
-  cancelled: boolean;
-  /** Plan preselected from the link (e.g. the desktop app's Get Pro / Get Business button). */
-  initialPlan?: ReiyaPlan;
   /** Robux and crypto purchases (one-time, no renewal) are available. */
   prepaidEnabled: boolean;
   cryptoEnabled: boolean;
@@ -36,8 +32,20 @@ interface Props {
   robux: Record<ReiyaPlan, { price: number; url: string } | null>;
 }
 
-export default function ReiyaCheckout({ checkoutEnabled, sandbox, purchaseId, cancelled, initialPlan, prepaidEnabled, cryptoEnabled, robux }: Props) {
-  const [plan, setPlan] = useState<ReiyaPlan>(initialPlan ?? 'business');
+export default function ReiyaCheckout({ checkoutEnabled, sandbox, prepaidEnabled, cryptoEnabled, robux }: Props) {
+  const [plan, setPlan] = useState<ReiyaPlan>('business');
+  const [purchaseId, setPurchaseId] = useState<string>();
+  const [cancelled, setCancelled] = useState(false);
+  // Read the URL here, not on the server, so the page itself can be prebuilt and cached.
+  // ?plan= comes from the desktop app's Get Pro / Get Business button, the others from PayPal.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const purchase = params.get('purchase');
+    const linkedPlan = params.get('plan');
+    if (purchase && REIYA_PURCHASE_ID.test(purchase)) setPurchaseId(purchase);
+    if (isReiyaPlan(linkedPlan)) setPlan(linkedPlan);
+    setCancelled(params.get('cancelled') === '1');
+  }, []);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState<'checkout' | 'receipt' | null>(null);
   const [error, setError] = useState('');

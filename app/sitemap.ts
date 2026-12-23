@@ -1,10 +1,11 @@
 import { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
 import { fetchScripts, scriptSlug } from '@/lib/scripts';
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = 'https://seisen.store';
+  const base = SITE_URL;
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

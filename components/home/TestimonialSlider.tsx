@@ -18,7 +18,7 @@ export default function TestimonialSlider({ reviews }: { reviews: Review[] }) {
       <div className="grid min-w-0 flex-1 gap-4 md:grid-cols-[260px_1fr]">
         <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-raised md:aspect-auto md:min-h-[300px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={review.avatar} alt={review.author} className="absolute inset-0 size-full object-cover" />
+          <img src={review.avatar} alt={review.author} width={512} height={512} loading="lazy" className="absolute inset-0 size-full object-cover" />
         </div>
         <figure className="flex flex-col justify-center rounded-3xl bg-surface p-7 md:p-10">
           <Quote size={30} className="fill-accent-300 text-accent-400" aria-hidden="true" />
